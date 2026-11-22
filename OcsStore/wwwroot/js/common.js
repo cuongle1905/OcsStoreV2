@@ -264,6 +264,39 @@ function editRowDateTimeData() {
     });
 }
 
+var editDateNumberPopup;
+
+function showInputDateNumberPopup(e) {
+    let popupContainer = $("#input-date-number-popup");
+    if (popupContainer.length == 0) {
+        popupContainer = $(`<div id="input-date-number-popup" />`)
+        $("#main-content").append(popupContainer);
+    }
+
+    editDateNumberPopup = $("#input-date-number-popup").dxPopup({
+        width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title,
+        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 100 } },
+        contentTemplate: function () {
+            const container = $("<div />");
+            appendDateNumberFields({ container: container, date: e.date, value: e.value, width: "18rem", idPrefix: "input-date-number-popup", direction: "vertical" });
+            return container;
+        },
+        toolbarItems: [{
+            widget: "dxButton", toolbar: "bottom", location: "center",
+            options: { width: "auto", height: "auto", text: "Bỏ qua", stylingMode: "outlined",
+                onClick: function () {
+                    editDateNumberPopup.hide();
+                }
+            }
+        }, {
+            widget: "dxButton", toolbar: "bottom", location: "center",
+            options: { width: "auto", id: "input-popup-date-number-save-button", height: "auto", text: "Lưu", stylingMode: "contained", onClick: e.onClick }
+        }]
+    }).dxPopup("instance");
+
+    editDateNumberPopup.show();
+}
+
 function appendButton(e) {
     console.log("appendButton", e);
     const div = appendControlDiv(e);
@@ -700,6 +733,13 @@ function appendDateTimeFields(e) {
     return { dateBox: dateBox, timeBox: timeBox };
 }
 
+function appendDateNumberFields(e) {
+    const div = appendFlexContainer(e);
+    const dateBox = appendDateField({ container: div, value: e.date, idPrefix: e.idPrefix, width: (e.dateWidth ?? e.width), height: e.height, disabled: e.disabled, onValueChanged: e.onDateChanged });
+    const numberBox = appendNumberField({ container: div, value: e.value, idPrefix: e.idPrefix, width: (e.numberWidth ?? e.width), height: e.height, disabled: e.disabled, onValueChanged: e.onValueChanged });
+    return { dateBox: dateBox, numberBox: numberBox };
+}
+
 function appendFlexContainer(e) {
     if (e.direction == undefined)
         e.direction = "horizontal";
@@ -922,6 +962,7 @@ function appendNumberField(e) {
     appendFieldTitle({ container: dataField, title: e.title });
 
     e.container = dataField;
+    e.idPostfix = e.idPostfix ?? "number-box";
     return appendNumberBox(e);
 }
 

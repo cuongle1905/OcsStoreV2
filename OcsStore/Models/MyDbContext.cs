@@ -512,14 +512,23 @@ public partial class MyDbContext : DbContext
 
         modelBuilder.Entity<CashInventory>(entity =>
         {
-            entity.HasKey(e => e.Date).HasName("PRIMARY");
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
 
             entity.ToTable("cash_inventory");
 
-            entity.Property(e => e.Date).HasColumnName("date");
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasColumnName("id");
             entity.Property(e => e.Balance)
                 .HasPrecision(10)
                 .HasColumnName("balance");
+            entity.Property(e => e.Date)
+                .HasColumnType("datetime")
+                .HasColumnName("date");
+            entity.Property(e => e.DateCreated)
+                .HasColumnType("datetime")
+                .HasColumnName("date_created");
+            entity.Property(e => e.UserCreated).HasColumnName("user_created");
         });
 
         modelBuilder.Entity<Customer>(entity =>

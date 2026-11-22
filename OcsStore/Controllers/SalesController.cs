@@ -267,7 +267,8 @@ namespace OcsStore.Controllers
         public List<IdName> GetReportMonths()
         {
             List<IdName> months = new List<IdName>();
-            var minDate = _context.Bills.Min(i => i.Date);
+            var minDate = _context.Receivings.Min(i => i.Date);
+            minDate = minDate.AddMonths(-1);
             int year = DateTime.Today.Year;
             int month = DateTime.Today.Month;
             while (year > minDate.Year || month >= minDate.Month)

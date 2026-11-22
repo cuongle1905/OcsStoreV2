@@ -1,0 +1,84 @@
+﻿@page
+@using OcsStore.Models
+@model OcsStore.Pages.CashInventoriesModel
+@{
+    if (!Session.IsAdmin(Request))
+    {
+        Response.Redirect("/");
+    }
+}
+<div id="top-section">
+</div>
+@(
+Html.DevExtreme().DataGrid<CashInventory>()
+    .ID("main-grid")
+    .DataSource(d => d.Mvc().Controller("Billing").LoadAction("GetCashInventories").Key("Date").LoadMethod("POST"))
+    .RemoteOperations(false)
+    .ShowBorders(true)
+    .ShowRowLines(true)
+    .WordWrapEnabled(true)
+    .Sorting(s => s.Mode(GridSortingMode.None))
+    .Paging(p => p.Enabled(true).PageSize(15))
+    .OnContentReady("defaultOnGridContentReady")
+    .OnInitNewRow("onInitNewRow")
+    .Columns(columns =>
+    {
+        columns.AddFor(m => m.Date).Caption("Ngày").Format("dd/MM/yyyy").Width(110).AllowEditing(true);
+
+        var col = columns.AddFor(m => m.Balance).Caption("Tồn quỹ (đồng)").Width(160);
+        GridUI.FormatNumberColumn(col);
+
+        columns.Add().Name("Action").Width(40).Alignment(HorizontalAlignment.Center).Fixed(true).FixedPosition(HorizontalEdge.Right).CellTemplate(new JS("deleteActionCellTemplate"));
+    })
+    .Editing(e => e.AllowUpdating(true).Mode(GridEditMode.Batch).SelectTextOnEditStart(true))
+)
+
+<script>
+    pageTitle = "Kiểm quỹ";
+    goBackUrl = "/cashtransactions";
+    deleteUrl = '@Url.Action("DeleteCashInventory", "Billing")';
+    saveUrl = '@Url.Action("SaveCashInventories", "Billing")';
+
+    $(function () {
+        $("#main-grid").first().prepend($("#top-section"));
+
+        appendTopAddButtonToGrid({
+            onClick: function () {
+                $(`#main-grid`).dxDataGrid("addRow");
+            }
+        });
+        appendUndoSaveButtonsToGrid();
+    });
+
+    function onInitNewRow(e) {
+        e.data.Id = 0;
+        e.data.Date = today();
+        e.data.Balance = 0;
+    }
+
+    function save() {
+        let grid = $("#main-grid").dxDataGrid("instance");
+
+        var details = []
+        let rows = grid.getVisibleRows();
+        for (const row of rows) {
+            if (row.rowType == "data") {
+                details.push(row.data);
+            }
+        }
+        console.log(details);
+
+        $.ajax({
+            url: '@Url.Action("SaveCashInventories", "Billing")',
+            method: "POST",
+            data: { details: details },
+            success: function (result) {
+                location.reload()
+            },
+            error: function (xhr, status, error) {
+                console.log("xhr", xhr, "status", status, "error", error);
+                DevExpress.ui.dialog.alert("Có lỗi xảy ra. Vui lòng thử lại sau.", "Cảnh báo");
+            }
+        });
+    }
+</script>
