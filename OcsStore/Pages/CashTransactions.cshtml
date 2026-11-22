@@ -69,16 +69,14 @@ Html.DevExtreme().DataGrid<CashTransaction>()
         }
         let text = options.text;
         if (options.column.dataField == "Date") {
-            if (options.data.Type == 99 || options.data.Type == 1) {
+            if (options.data.Type == 9) {
                 text = "";
             } else {
                 let array = text.split('-');
                 text = array[2] + '/' + array[1];
             }
-        } else if (options.column.dataField == "Time") {
-            if (options.data.Type == 99 || options.data.Type == 1) {
-                text = "";
-            }
+        } else if (options.column.dataField == "Time" && (options.data.Type == 9 || options.data.Type == 1)) {
+            text = "";
         }
         container.html(text);
     }
