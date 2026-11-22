@@ -209,13 +209,13 @@ else if (Model.IsAdmin)
     var reportMonths = @Html.Raw(Json.Serialize(Model.ReportMonths));
     var month = 1;
     var year = 2026;
-    var customerSelectBox;
+    var monthSelectBox;
     
     $(function () {
         if (isAdmin) {
             const topSection = $("#top-section");
-            customerSelectBox = appendSelectField({ id: "customer-select-box", container: topSection, width: "10.4rem", title: "Tháng", dataSource: reportMonths, onValueChanged: monthChanged });
-            customerSelectBox.option("value", reportMonths[0].Id);
+            monthSelectBox = appendSelectField({ id: "customer-select-box", container: topSection, width: "10.4rem", title: "Tháng", dataSource: reportMonths, onValueChanged: monthChanged });
+            monthSelectBox.option("value", reportMonths[0].Id);
 
         } else {
             let textEditorContainer = $("#password .dx-texteditor-container");

@@ -270,7 +270,7 @@ namespace OcsStore.Controllers
             var minDate = _context.Bills.Min(i => i.Date);
             int year = DateTime.Today.Year;
             int month = DateTime.Today.Month;
-            while (year > minDate.Year || month > minDate.Month)
+            while (year > minDate.Year || month >= minDate.Month)
             {
                 var item = new IdName() { Id = year * 100 + month, Name = month.ToString() + "/" + year.ToString() };
                 months.Add(item);

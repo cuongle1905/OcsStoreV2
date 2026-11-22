@@ -22,6 +22,8 @@ public partial class MyDbContext : DbContext
 
     public virtual DbSet<BillView> BillViews { get; set; }
 
+    public virtual DbSet<CashInventory> CashInventories { get; set; }
+
     public virtual DbSet<Customer> Customers { get; set; }
 
     public virtual DbSet<CustomerBillingView> CustomerBillingViews { get; set; }
@@ -89,6 +91,8 @@ public partial class MyDbContext : DbContext
     public virtual DbSet<Payment> Payments { get; set; }
 
     public virtual DbSet<PaymentDetail> PaymentDetails { get; set; }
+
+    public virtual DbSet<PaymentView> PaymentViews { get; set; }
 
     public virtual DbSet<Permission> Permissions { get; set; }
 
@@ -504,6 +508,18 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.VatPercent)
                 .HasPrecision(4)
                 .HasColumnName("vat_percent");
+        });
+
+        modelBuilder.Entity<CashInventory>(entity =>
+        {
+            entity.HasKey(e => e.Date).HasName("PRIMARY");
+
+            entity.ToTable("cash_inventory");
+
+            entity.Property(e => e.Date).HasColumnName("date");
+            entity.Property(e => e.Balance)
+                .HasPrecision(10)
+                .HasColumnName("balance");
         });
 
         modelBuilder.Entity<Customer>(entity =>
@@ -1601,6 +1617,30 @@ public partial class MyDbContext : DbContext
             entity.HasOne(d => d.PaymentNavigation).WithMany(p => p.PaymentDetails)
                 .HasForeignKey(d => d.Payment)
                 .HasConstraintName("fk_payment_detail_payment");
+        });
+
+        modelBuilder.Entity<PaymentView>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("payment_view");
+
+            entity.Property(e => e.Amount)
+                .HasPrecision(15)
+                .HasColumnName("amount");
+            entity.Property(e => e.Customer).HasColumnName("customer");
+            entity.Property(e => e.CustomerName)
+                .IsRequired()
+                .HasMaxLength(100)
+                .HasColumnName("customer_name")
+                .UseCollation("utf8mb3_general_ci")
+                .HasCharSet("utf8mb3");
+            entity.Property(e => e.Date).HasColumnName("date");
+            entity.Property(e => e.Time)
+                .IsRequired()
+                .HasMaxLength(5)
+                .IsFixedLength()
+                .HasColumnName("time");
         });
 
         modelBuilder.Entity<Permission>(entity =>

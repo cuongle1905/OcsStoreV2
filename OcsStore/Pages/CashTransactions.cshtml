@@ -1,0 +1,85 @@
+﻿@page
+@using OcsStore.Models
+@model OcsStore.Pages.CashTransactionsModel
+@{
+}
+<div id="top-section" class="ms-auto me-auto" style="width: 100%;"></div>
+
+@(
+Html.DevExtreme().DataGrid<CashTransaction>()
+    .ID("main-grid")
+    .DataSource(d => d.Mvc().Controller("Billing").LoadAction("GetCashTransactions").LoadMethod("POST").Key("Id").LoadParams(new { month = new JS("function() { return month; }"), year = new JS("function() { return year; }") }))
+    .RemoteOperations(false)
+    .ShowBorders(true)
+    .ShowRowLines(true)
+    .WordWrapEnabled(true)
+    .Sorting(s => s.Mode(GridSortingMode.None))
+    .OnContentReady("onGridContentReady")
+    .Columns(columns =>
+    {
+        columns.AddFor(m => m.Date).Caption("Ngày").Width(45).Alignment(HorizontalAlignment.Center).Format("dd/MM/yyyy").CellTemplate(new JS("cashTransactionCellTemplate"));
+        columns.AddFor(m => m.Time).Caption("Giờ").Width(42).Alignment(HorizontalAlignment.Center).CellTemplate(new JS("cashTransactionCellTemplate"));
+        columns.AddFor(m => m.Desc).Caption("Mô tả").Width(160).Alignment(HorizontalAlignment.Left).CellTemplate(new JS("cashTransactionCellTemplate"));
+        columns.AddFor(m => m.Amount).Caption("Số tiền").Width(70).Alignment(HorizontalAlignment.Right).Format("#,##0").CellTemplate(new JS("cashTransactionCellTemplate"));
+        columns.AddFor(m => m.Balance).Caption("Tồn quỹ").Width(80).Alignment(HorizontalAlignment.Right).Format("#,##0").CellTemplate(new JS("cashTransactionCellTemplate"));
+    })
+    .Editing(e => e.AllowUpdating(false))
+    .Paging(p => p.Enabled(true).PageSize(20))
+)
+<script>
+    pageTitle = "Báo cáo tiền mặt";
+    var mainGrid;
+    var reportMonths = @Html.Raw(Json.Serialize(Model.ReportMonths));
+    var month = 1;
+    var year = 2026;
+    var monthSelectBox;
+    var shouldGoToLastPage = true;
+
+    $(function () {
+        const topSection = $("#top-section");
+        mainGrid = $("#main-grid").dxDataGrid("instance");
+        $("#main-grid").first().prepend(topSection);
+
+        monthSelectBox = appendSelectField({ id: "customer-select-box", container: topSection, width: "10.4rem", title: "Tháng", dataSource: reportMonths, onValueChanged: monthChanged });
+        monthSelectBox.option("value", reportMonths[0].Id);
+    });
+
+    function monthChanged(e) {
+        let monthString = e.value;
+        month = e.value % 100;
+        year = (e.value - month) / 100;
+        console.log("monthChanged", month, year);
+        shouldGoToLastPage = true;
+        mainGrid.refresh();
+    }
+
+    function onGridContentReady(e) {
+        defaultOnGridContentReady(e);
+        if (shouldGoToLastPage) {
+            mainGrid.pageIndex(mainGrid.pageCount() - 1);
+            shouldGoToLastPage = false;
+        }
+    }
+    
+    function cashTransactionCellTemplate(container, options) {
+        if (options.data.Type == 3) {
+            container.addClass("bg-payment");
+        } else if (options.data.Type == 4) {
+            container.addClass("bg-bill-completed");
+        }
+        let text = options.text;
+        if (options.column.dataField == "Date") {
+            if (options.data.Type == 99 || options.data.Type == 1) {
+                text = "";
+            } else {
+                let array = text.split('-');
+                text = array[2] + '/' + array[1];
+            }
+        } else if (options.column.dataField == "Time") {
+            if (options.data.Type == 99 || options.data.Type == 1) {
+                text = "";
+            }
+        }
+        container.html(text);
+    }
+</script>

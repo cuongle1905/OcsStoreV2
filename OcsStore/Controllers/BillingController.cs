@@ -1,5 +1,6 @@
 ﻿using DevExtreme.AspNet.Data;
 using DevExtreme.AspNet.Mvc;
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
@@ -11,6 +12,8 @@ using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ZstdSharp.Unsafe;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace OcsStore.Controllers
 {
@@ -127,6 +130,88 @@ namespace OcsStore.Controllers
                 DBBilling.CreatePayment(_context, bill, userId, date, time);
             }
             return Ok();
+        }
+
+        [HttpPost]
+        public IActionResult GetCashTransactions(int month, int year, DataSourceLoadOptions loadOptions)
+        {
+            DateTime beginTime = new DateTime(year, month, 1);
+            DateTime endTime = beginTime.AddMonths(1);
+
+            var prevCashInventory = _context.CashInventories.Where(i => i.Date.ToDateTime(TimeOnly.MaxValue) < beginTime).OrderByDescending(i => i.Date).FirstOrDefault();
+            beginTime = (prevCashInventory != null ? prevCashInventory.Date.ToDateTime(TimeOnly.MaxValue) : new DateTime(2000, 1, 1));
+
+            List<CashTransaction> transactions = new List<CashTransaction>();
+            if (prevCashInventory != null)
+            {
+                var transation = new CashTransaction() { Type = CashTransactionType.Inventory, Date = prevCashInventory.Date, Time = "23:59", Desc = "Kiểm quỹ", Balance = prevCashInventory.Balance  };
+                transactions.Add(transation);
+            }
+
+            var inventories = _context.CashInventories.Where(i => i.Date.ToDateTime(TimeOnly.MaxValue) > beginTime && i.Date.ToDateTime(TimeOnly.MaxValue) < endTime).OrderBy(i => i.Date).ToArray();
+            foreach (var inventory in inventories)
+            {
+                var transation = new CashTransaction() { Type = CashTransactionType.Inventory, Date = inventory.Date, Time = "23:59", Desc = "Kiểm quỹ", Balance = inventory.Balance };
+                transactions.Add(transation);
+            }
+
+            var payments = _context.PaymentViews.Where(i => i.Date.ToDateTime(TimeOnly.MinValue) >= beginTime && i.Date.ToDateTime(TimeOnly.MinValue) < endTime).OrderBy(i => i.Time).OrderBy(i => i.Date).ToArray();
+
+            foreach (var payment in payments)
+            {
+                var transation = new CashTransaction() { Type = CashTransactionType.Payment, Date = payment.Date, Time = payment.Time, Desc = "Thanh toán (" + payment.CustomerName + ")", Amount = payment.Amount };
+                transactions.Add(transation);
+            }
+
+            var receivings = _context.ReceivingDetailViews.Where(i => i.Date >= beginTime && i.Date < endTime).OrderBy(i => i.Time).OrderBy(i => i.Date).ToArray();
+            foreach (var receiving in receivings)
+            {
+                var transation = new CashTransaction() { Type = CashTransactionType.Receiving, Date = new DateOnly(receiving.Date.Year, receiving.Date.Month, receiving.Date.Day), Time = receiving.Time, Desc = "Nhập hàng (" + receiving.ItemName + ")", Amount = -(decimal)receiving.Value * 1000 };
+                transactions.Add(transation);
+            }
+
+            var expenses = _context.Expenses.Where(i => i.Date >= beginTime && i.Date < endTime).OrderBy(i => i.Date).ToArray();
+            foreach (var expense in expenses)
+            {
+                var transation = new CashTransaction() { Type = CashTransactionType.Expense, Date = new DateOnly(expense.Date.Year, expense.Date.Month, expense.Date.Day), Time = expense.Date.ToString("HH:mm"), Desc = "Chi (" + expense.Content + ")", Amount = -(decimal)expense.Amount };
+                transactions.Add(transation);
+            }
+
+            transactions = transactions.OrderBy(i => i.Time).OrderBy(i => i.Date).ToList();
+
+            List<CashTransaction> monthTrans = new List<CashTransaction>();
+            decimal balance = 0;
+            int id = 1;
+            foreach (var transaction in transactions)
+            {
+                bool isCorrectMonth = (transaction.Date.Month == month && transaction.Date.Year == year);
+                if (isCorrectMonth)
+                {
+                    if (monthTrans.Count == 0)
+                    {
+                        var beginTransation = new CashTransaction() { Id = 1, Type = CashTransactionType.OpenClose, Date = new DateOnly(year, month, 1), Time = "00:00", Desc = "Tồn đầu kỳ", Balance = balance };
+                        monthTrans.Add(beginTransation);
+                    }
+                }
+
+                if (transaction.Type == CashTransactionType.Inventory)
+                    balance = transaction.Balance;
+                else
+                    balance += transaction.Amount;
+
+                if (isCorrectMonth)
+                {
+                    transaction.Id = ++id;
+                    transaction.Balance = balance;
+                    monthTrans.Add(transaction);
+                }
+            }
+
+            var endTransation = new CashTransaction() { Id = ++id, Type = CashTransactionType.OpenClose, Date = new DateOnly(year, month, 1), Time = "23:59", Desc = "Tồn cuối kỳ", Balance = balance };
+            monthTrans.Add(endTransation);
+
+            var result = DataSourceLoader.Load(monthTrans, loadOptions);
+            return Ok(result);
         }
     }
 }

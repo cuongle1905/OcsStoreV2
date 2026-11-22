@@ -332,6 +332,17 @@
                             </div>
                         </a>
                     }
+                    @if (isAdmin)
+                    {
+                        <a class="menu-link" href='~/cashtransactions'>
+                            <div class="home-left-item">
+                                <i class="bi bi-coin"></i>
+                                <div class="home-left-item-text">
+                                    <span>Báo cáo tiền mặt</span>
+                                </div>
+                            </div>
+                        </a>
+                    }
                     @if (isAdmin || permissionIds.Contains(Permission.ManageInventories)) {
                         <a class="menu-link" href='~/inventory'>
                             <div class="home-left-item">
