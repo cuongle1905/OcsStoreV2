@@ -53,7 +53,7 @@ html {
     /* font-family: Roboto, "Segoe UI", sans-serif */ /* , Arial, "Segoe UI", "Helvetica Neue" */
 }
 
-body {
+body, #top-bar {
     background-color: var(--common-color-bg);
 }
 
@@ -167,28 +167,39 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 }
 
 #top-bar {
-    background-color: var(--common-color-main);
+    /*background-color: var(--common-color-main);*/
     height: 40px;
+    border-bottom: solid #eee 1px;
 }
 
 #page-title {
     font-weight: 600;
-    font-size: 1.5rem;
+    font-size: 1.4rem;
 }
 
 #top-bar, #top-bar a {
-    color: white;
-    text-align: center;
+    color: #333;
+    /*text-align: center;*/
 }
 
 #language-button .dx-button-mode-text .dx-icon {
     color: white;
 }
 
-#home-left-panel {
+#menu-popup {
     position: fixed;
-    top: 42px;
-    left: 4px;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    visibility: hidden;
+}
+
+#menu-popup-content {
+    margin-top: 42px;
+    margin-right: 4px;
+    margin-left: auto;
     width: 15rem;
     color: white;
     border-radius: 10px;
@@ -200,7 +211,6 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
     z-index: 500;
     bottom: auto;
-    visibility: hidden;
 }
 
 a.menu-link, a.menu-link:hover, a.menu-link:active, a.menu-link:visited {
@@ -208,12 +218,12 @@ a.menu-link, a.menu-link:hover, a.menu-link:active, a.menu-link:visited {
     text-decoration: none;
 }
 
-#home-left-panel a.menu-link:hover .home-left-item {
+#menu-popup a.menu-link:hover .menu-item {
     background-color: #eee !important; /*#25547a*/
     color: var(--common-color-main) !important; /* #1e2dbe */
 }
 
-a.menu-link:not(:first-child) .home-left-item {
+a.menu-link:not(:first-child) .menu-item {
     border-top: solid 0.5px #ebf5fd;
 }
 
@@ -221,29 +231,26 @@ a.menu-link:not(:first-child) .home-left-item {
     margin: 0;
 }
 
-.home-left-item {
+.menu-item {
     display: flex;
     align-items: center;
     padding: 0.5rem 1rem;
 }
 
-.home-left-item-text {
+.menu-item-text {
     margin-left: 0.3rem;
     padding: 0.3rem 0.3em 0.3rem 0.5rem;
     width: 18rem;
 }
 
-.item-active, #home-left-panel a.menu-link:hover .item-active {
+.item-active, #menu-popup a.menu-link:hover .item-active {
     /* font-weight: 600; */
     background-color: #ebf5fd !important; /* #ebf5fd */
     color: var(--common-color-main) !important
 }
 
-a.text-link, a.text-link:active, a.text-link:hover {
+a.text-link, a.text-link:active, a.text-link:hover, a.text-link:active {
     color: inherit;
-}
-
-a.text-link:active {
     text-decoration: none;
 }
 
@@ -254,20 +261,52 @@ a.icon-link, a.icon-link:active, a.icon-link:hover, a.icon-link:hover {
 
 #main-content {
     padding-top: 48px;
-    margin-left: auto;
-    margin-right: auto;
-    width: 460px;
     padding-bottom: 200px;
 }
 
+#footer-menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60px;
+    background: white;
+    z-index: 999;
+}
+
+.mobile-content {
+    margin-left: auto;
+    margin-right: auto;
+    width: 460px;
+}
+
 @media (max-width: 430px) {
-    #main-content {
+    .mobile-content {
         margin-left: 8px;
         margin-right: 8px;
         width: auto;
     }
 }
-
+#menu-content {
+    display: flex;
+}
+#menu-content i {
+    font-size: 18px;
+    line-height: 18px;
+}
+.footer-menu-link {
+    flex-grow: 1;
+    text-align: center;
+    padding-top: 8px;
+}
+.footer-menu-link-active {
+    border-top: solid 2px var(--blue);
+    padding-top: 6px;
+    font-weight: 600;
+} 
+.footer-menu-link-active .footer-menu-item {
+    color: var(--common-color-main);
+}
 #caption {
     position: fixed;
     top: 0;
@@ -286,7 +325,6 @@ a.icon-link, a.icon-link:active, a.icon-link:hover, a.icon-link:hover {
 a.back-arrow, a.back-arrow:visited {
     color: #333;
     text-decoration: none;
-    margin-right: 0.8rem;
 }
 
 a.back-arrow i {
@@ -303,11 +341,17 @@ a.back-arrow .dx-icon-arrowleft::before {
     margin-top: 6px;
 }
 
-#menu-icon {
-}
-
 #go-back {
     padding: 4px;
+}
+
+#menu-button {
+    font-size: 16px;
+    padding: 4px;
+}
+
+#menu-button .bi::before {
+    vertical-align: -.2em
 }
 
 #expand-collapse-button {

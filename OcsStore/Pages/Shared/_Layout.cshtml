@@ -2,11 +2,11 @@
 <html>
 @using Microsoft.AspNetCore.Http.Extensions
 @using OcsStore.Models;
-@using System.Globalization
 @{
     bool hasToken = !string.IsNullOrEmpty(Session.Token(Context.Request));
     bool isAdmin = Session.IsAdmin(Context.Request);
     string sourceUrl = Context.Request.Query["SourceUrl"].ToString();
+    const int maxNumberOfFooterItems = 6;
 
     string itemGroupId = Context.Request.Query["ItemGroup"].ToString();
     if (string.IsNullOrEmpty(itemGroupId) || itemGroupId == "null")
@@ -32,6 +32,46 @@
     }
 
     short[] permissionIds = Session.PermissionIds(Context.Request);
+
+    List<MenuItem> menuItems = new List<MenuItem>();
+
+    if (hasToken)
+    {
+        if (isAdmin || permissionIds.Contains(Permission.AdminReport))
+            menuItems.Add(new MenuItem() { Text = "Trang chủ", Icon = "dx-icon-home", Link = "/" });
+        
+        if (isAdmin || permissionIds.Contains(Permission.ViewStock))
+            menuItems.Add(new MenuItem() { Text = "Tồn kho", Icon = "dx-icon-box", Link = "stock" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ViewReceivings))
+            menuItems.Add(new MenuItem() { Text = "Nhập kho", Icon = "dx-icon-cart", Link = "receiving" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ViewRawProcessings))
+            menuItems.Add(new MenuItem() { Text = "Rang", Icon = "bi bi-brightness-high", Link = "rawprocessing" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ViewProductProcessings))
+            menuItems.Add(new MenuItem() { Text = "Trộn", Icon = "dx-icon-preferences", Link = "productprocessing" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ViewSales))
+            menuItems.Add(new MenuItem() { Text = "Bán hàng", Icon = "dx-icon-coffee", Link = "sales" });
+
+        if (isAdmin || permissionIds.Contains(Permission.BillingManagement))
+            menuItems.Add(new MenuItem() { Text = "Công nợ khách", Icon = "dx-icon-box", Link = "billing" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ManageExpenses))
+            menuItems.Add(new MenuItem() { Text = "Chi", Icon = "bi bi-coin", Link = "expenses" });
+
+        if (isAdmin)
+            menuItems.Add(new MenuItem() { Text = "Báo cáo tiền mặt", Icon = "bi bi-coin", Link = "cashtransactions" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ManageInventories))
+            menuItems.Add(new MenuItem() { Text = "Kiểm kê", Icon = "bi bi-journal", Link = "inventory" });
+
+        if (isAdmin || permissionIds.Contains(Permission.DataManagement))
+            menuItems.Add(new MenuItem() { Text = "Quản lý dữ liệu", Icon = "bi bi-stack", Link = "datamanagement" });
+
+        menuItems.Add(new MenuItem() { Text = "Logout", Icon = "bi bi-box-arrow-right", Link = "#" });
+    }
 }
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -114,7 +154,7 @@
 
         function showHideMenu() {
             isShowingMobileMenu = !isShowingMobileMenu;
-            $("#home-left-panel").css("visibility", isShowingMobileMenu ? "visible" : "hidden");
+            $("#menu-popup").css("visibility", isShowingMobileMenu ? "visible" : "hidden");
         }
 
         function menuItemTemplate(itemData, itemIndex, itemElement) {
@@ -220,156 +260,77 @@
 
     </script>
     <div style="position: fixed; left: 0; right: 0; top: 0; z-index: 1000">
-        <div id="top-bar" class="d-flex align-items-center p-2">
+        <div id="top-bar" class="mobile-content d-flex align-items-center p-2">
             @if (hasToken)
             {
-                <a id="menu-icon" href="#" class="menu-link" onclick="showHideMenu()"><img src="~/images/logo_text_blue.png" style="width: 30px; height: 30px"/></a>
                 <div><a id="go-back" class="back-arrow" href="#"><i class="bi bi-arrow-left-short"></i></a></div>
             }
-            else
-            {
-                <a id="menu-icon" href="/" class="menu-link"><img src="~/images/logo_text_blue.png" style="width: 30px; height: 30px"/></a>
-            }
-            <div id="page-title" class="text-center flex-fill">
+            <div id="page-title" class="flex-fill">
                 UNI COFFEE
             </div>
-            @if (hasToken)
+            @if (hasToken && menuItems.Count > maxNumberOfFooterItems)
             {
-                <a id="expand-collapse-button" href="#" class="me-2" onclick="expandCollapseButtonClicked()"><i class="bi bi-arrows-expand-vertical"></i></a>
-                <a id="logout-button" href="#" onclick="logout()"><i class="bi bi-box-arrow-right"></i></a>
+                <a id="menu-button" href="#" class="text-link" onclick="showHideMenu()">
+                    <div class="blue">
+                        <span style="font-size: 1rem; margin-right: 0.4rem;">Danh mục</span><i class="bi bi-grid"></i>
+                    </div>
+                </a>
+@*                 <a id="expand-collapse-button" href="#" class="me-2" onclick="expandCollapseButtonClicked()"><i class="bi bi-arrows-expand-vertical"></i></a>
+                <a id="logout-button" href="#" onclick="logout()"><i class="bi bi-box-arrow-right"></i></a> *@
             }
         </div>
     </div>
     @if (hasToken)
     {
-        <div id="home-left-panel">
-        @(Html.DevExtreme().ScrollView()
-            .ID("home-left-scrollview")
-            .ScrollByContent(true)
-            .ScrollByThumb(true)
-            .ShowScrollbar(ShowScrollbarMode.Never)
-            .Content(@<text>
-                <div id="home-left-scrollview-content" style="">
-                @if (hasToken)
+        int menuIndex = 0;
+        string href = Context.Request.Path.ToString().ToLower().Replace("/index", "/").Replace("/new?", "?").Replace("/stockcard", "/stock").Replace("/items", "/datamanagement");
+        Console.WriteLine(href);
+
+        <div id="footer-menu">
+            <div id="menu-content" class="mobile-content">
+                @while (menuIndex < maxNumberOfFooterItems && menuIndex < menuItems.Count)
                 {
-                    @if (isAdmin || permissionIds.Contains(Permission.AdminReport)) {
-                        <a class="menu-link" href='/'>
-                            <div class="home-left-item">
-                                <i class="dx-icon-home"></i>
-                                <div class="home-left-item-text">
-                                    <span>Màn hình chính</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.ViewStock)) {
-                        <a class="menu-link" href='~/stock'>
-                            <div class="home-left-item">
-                                <i class="dx-icon-box"></i>
-                                <div class="home-left-item-text">
-                                    <span>Tồn kho</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.ViewReceivings)) {
-                        <a class="menu-link" href='~/receiving'>
-                            <div class="home-left-item">
-                                <i class="dx-icon-cart"></i>
-                                <div class="home-left-item-text">
-                                    <span>Nhập kho</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.ViewRawProcessings)) {
-                        <a class="menu-link" href='~/rawprocessing'>
-                            <div class="home-left-item">
-                                <i class="bi bi-brightness-high"></i>
-                                <div class="home-left-item-text">
-                                    <span>Rang</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.ViewProductProcessings)) {
-                        <a class="menu-link" href='~/productprocessing'>
-                            <div class="home-left-item">
-                                <i class="dx-icon-preferences"></i>
-                                <div class="home-left-item-text">
-                                    <span>Trộn</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.ViewSales)) {
-                        <a class="menu-link" href='~/sales'>
-                            <div class="home-left-item">
-                                <i class="dx-icon-coffee"></i>
-                                <div class="home-left-item-text">
-                                    <span>Bán hàng</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.BillingManagement)) {
-                        <a class="menu-link" href='~/billing'>
-                            <div class="home-left-item">
-                                <i class="dx-icon-box"></i>
-                                <div class="home-left-item-text">
-                                    <span>Công nợ khách hàng</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.ManageExpenses)) {
-                        <a class="menu-link" href='~/expenses'>
-                            <div class="home-left-item">
-                                <i class="bi bi-coin"></i>
-                                <div class="home-left-item-text">
-                                    <span>Chi</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin)
-                    {
-                        <a class="menu-link" href='~/cashtransactions'>
-                            <div class="home-left-item">
-                                <i class="bi bi-coin"></i>
-                                <div class="home-left-item-text">
-                                    <span>Báo cáo tiền mặt</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.ManageInventories)) {
-                        <a class="menu-link" href='~/inventory'>
-                            <div class="home-left-item">
-                                <i class="bi bi-journal"></i>
-                                <div class="home-left-item-text">
-                                    <span>Kiểm kê</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
-                    @if (isAdmin || permissionIds.Contains(Permission.DataManagement)) {
-                        <a class="menu-link" href='~/datamanagement'>
-                            <div class="home-left-item">
-                                <i class="bi bi-stack"></i>
-                                <div class="home-left-item-text">
-                                    <span>Quản lý dữ liệu</span>
-                                </div>
-                            </div>
-                        </a>
-                    }
+                    MenuItem menuItem = menuItems[menuIndex];
+                    bool isActiveLink = (menuItem.Link == "/" && href.Length <= 1) || (menuItem.Link != "/" && href.Contains(menuItem.Link));
+                    bool isLogout = (menuItem.Text == "Logout");
+
+                    <a class="footer-menu-link @(isActiveLink ? "footer-menu-link-active" : "") text-link" href='@(menuItem.Link)' onclick="@(isLogout ? "logout()" : "")">
+                        <div class="footer-menu-item">
+                            <i class="@(menuItem.Icon)"></i>
+                            <div class="footer-menu-item-text">@(menuItem.Text)</div>
+                        </div>
+                    </a>
+                    menuIndex++;
                 }
+            </div>
+        </div>
+
+        if (menuIndex < menuItems.Count)
+        {
+            <div id="menu-popup">
+                <div class="mobile-content">
+                    <div id="menu-popup-content">
+                        @while (menuIndex < menuItems.Count)
+                        {
+                            MenuItem menuItem = menuItems[menuIndex];
+                            bool isActiveLink = (href.Length <= 1 && menuIndex == 0) || (menuIndex > 0 && href.Contains(menuItem.Link));
+                            bool isLogout = (menuItem.Text == "Logout");
+                            <a class="menu-link" href='@(menuItem.Link)' onclick="@(isLogout ? "logout()" : "")">
+                                <div class="menu-item @(isActiveLink ? "item-active" : "")">
+                                    <i class="@(menuItem.Icon)"></i>
+                                    <div class="menu-item-text">
+                                        <span>@(menuItem.Text)</span>
+                                    </div>
+                                </div>
+                            </a>
+                            menuIndex++;
+                        }
+                    </div>
                 </div>
-            </text>)
-        )
-    </div>
+            </div>
+        }
     }
-    <main id="main-content">
+    <main id="main-content" class="mobile-content">
         @RenderBody()
     </main>
 @*<a id="scroll-to-top-button" class="my-floating-button" href="#" onclick="scrollToTop()"><i class="dx-icon-chevronup"></i></a>*@
@@ -382,26 +343,26 @@
         if (goBackUrl != "/") {
             $("#go-back").attr("href", goBackUrl);
         } else {
-            $("#go-back").css("visibility", "hidden");
+            $("#go-back").css("display", "none");
         }
 
         // console.log("location.href", location.href);
-        let links = $("#home-left-scrollview-content a.menu-link");
+        // let links = $("#menu-popup a.menu-link");
         
-        for (var i = 1; i < links.length; i++) {
-            const link = links[i];
-            const href = $(link).attr("href");
-            console.log("link", link, "href", href, "location.href", location.href);
-            if (location.href.toLowerCase().replace("/new?", "?").replace("/stockcard", "/stock").replace("/items", "/datamanagement").includes(href)) {
-                // console.log("link.children[0]", link.children[0]);
-                link.children[0].classList.add("item-active");
-                break;
-            }
-        }
-        if (location.href == "" || location.href == "#") {
-            links[0].children[0].classList.add("item-active");
-        } else {
-        }
+        // for (var i = 1; i < links.length; i++) {
+        //     const link = links[i];
+        //     const href = $(link).attr("href");
+        //     console.log("link", link, "href", href, "location.href", location.href);
+        //     if (location.href.toLowerCase().replace("/new?", "?").replace("/stockcard", "/stock").replace("/items", "/datamanagement").includes(href)) {
+        //         // console.log("link.children[0]", link.children[0]);
+        //         link.children[0].classList.add("item-active");
+        //         break;
+        //     }
+        // }
+        // if (location.href == "" || location.href == "#") {
+        //     links[0].children[0].classList.add("item-active");
+        // } else {
+        // }
     });
 </script>
 </body>
