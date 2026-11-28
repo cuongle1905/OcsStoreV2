@@ -24,7 +24,7 @@ Html.DevExtreme().DataGrid<StockCardView>()
     .OnContentReady("defaultOnGridContentReady")
     .Columns(columns =>
     {
-        columns.AddFor(m => m.Date).Caption("Ngày").Width(80).Alignment(HorizontalAlignment.Center).Format("dd/MM/yyyy").GroupIndex(0);
+        columns.AddFor(m => m.Date).Caption("Ngày").Width(80).Alignment(HorizontalAlignment.Center).Format("dd/MM/yyyy").GroupIndex(0).SortOrder(SortOrder.Desc);
         columns.AddFor(m => m.Time).Caption("Giờ").Width(42).Alignment(HorizontalAlignment.Center).CellTemplate(new JS("editTimeCellTemplate"));
         columns.AddFor(m => m.Description).Caption("Mô tả").Width(64).Alignment(HorizontalAlignment.Left);
         columns.AddFor(m => m.Quantity).Caption("Số lượng").Width(60).Alignment(HorizontalAlignment.Right).Format("#,##0.0").CellTemplate(new JS("stockCellTemplate"));

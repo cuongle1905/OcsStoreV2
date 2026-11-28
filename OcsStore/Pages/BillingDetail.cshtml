@@ -44,7 +44,7 @@ Html.DevExtreme().DataGrid<CustomerTransactionView>()
     var debtDiv;
     var paymentButton;
     var billId;
-    var shouldGoToLastPage = true;
+    // var shouldGoToLastPage = true;
     editDateTimeUrl = '@Url.Action("EditPaymentTransactionDateTime", "Billing")';
 
     $(function () {
@@ -71,7 +71,7 @@ Html.DevExtreme().DataGrid<CustomerTransactionView>()
     function customerChanged(e) {
         console.log(e);
         customerId = e.value;
-        shouldGoToLastPage = true;
+        // shouldGoToLastPage = true;
         loadCustomerBilling();
     }
 
@@ -132,10 +132,10 @@ Html.DevExtreme().DataGrid<CustomerTransactionView>()
 
     function onGridContentReady(e) {
         defaultOnGridContentReady(e);
-        if (shouldGoToLastPage) {
-            mainGrid.pageIndex(mainGrid.pageCount() - 1);
-            shouldGoToLastPage = false;
-        }
+        // if (shouldGoToLastPage) {
+        //     mainGrid.pageIndex(mainGrid.pageCount() - 1);
+        //     shouldGoToLastPage = false;
+        // }
     }
 
     function billingCellTemplate(container, options) {

@@ -51,7 +51,7 @@ namespace OcsStore.Controllers
         [HttpPost]
         public IActionResult GetCustomerTransactionViews(short customerId, DataSourceLoadOptions loadOptions)
         {
-            var data = _context.CustomerTransactionViews.Where(i => i.Customer == customerId).ToArray();
+            var data = _context.CustomerTransactionViews.Where(i => i.Customer == customerId).OrderByDescending(i => i.Ordinal);
             var result = DataSourceLoader.Load(data, loadOptions);
             return Ok(result);
         }
@@ -209,6 +209,8 @@ namespace OcsStore.Controllers
 
             var endTransation = new CashTransaction() { Id = ++id, Type = CashTransactionType.OpenClose, Date = new DateTime(year, month, 1), Time = "23:59", Desc = "Tồn cuối kỳ", Balance = balance };
             monthTrans.Add(endTransation);
+
+            monthTrans.Reverse();
 
             var result = DataSourceLoader.Load(monthTrans, loadOptions);
             return Ok(result);

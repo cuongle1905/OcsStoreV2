@@ -14,7 +14,7 @@ Html.DevExtreme().DataGrid<CashTransaction>()
     .ShowRowLines(true)
     .WordWrapEnabled(true)
     .Sorting(s => s.Mode(GridSortingMode.None))
-    .OnContentReady("onGridContentReady")
+    .OnContentReady("defaultOnGridContentReady")
     .Columns(columns =>
     {
         columns.AddFor(m => m.Date).Caption("Ngày").Width(45).Alignment(HorizontalAlignment.Center).Format("dd/MM").CellTemplate(new JS("cashTransactionCellTemplate"));
@@ -33,7 +33,6 @@ Html.DevExtreme().DataGrid<CashTransaction>()
     var month = 1;
     var year = 2026;
     var monthSelectBox;
-    var shouldGoToLastPage = true;
 
     $(function () {
         const topSection = $("#top-section");
@@ -53,20 +52,11 @@ Html.DevExtreme().DataGrid<CashTransaction>()
         month = e.value % 100;
         year = (e.value - month) / 100;
         console.log("monthChanged", month, year);
-        shouldGoToLastPage = true;
         mainGrid.refresh();
     }
 
     function cashInventoryClick(e) {
         location.href = "cashinventories";
-    }
-
-    function onGridContentReady(e) {
-        defaultOnGridContentReady(e);
-        if (shouldGoToLastPage) {
-            mainGrid.pageIndex(mainGrid.pageCount() - 1);
-            shouldGoToLastPage = false;
-        }
     }
     
     function cashTransactionCellTemplate(container, options) {

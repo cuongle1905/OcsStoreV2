@@ -33,7 +33,7 @@ namespace OcsStore.Controllers
         [HttpPost]
         public IActionResult GetStockCard(DateTime date, int itemId, DataSourceLoadOptions loadOptions)
         {
-            var data = _context.StockCardViews.Where(i => i.Item == itemId && i.Date <= date);
+            var data = _context.StockCardViews.Where(i => i.Item == itemId && i.Date <= date).OrderByDescending(i => i.Ordinal);
             var result = DataSourceLoader.Load(data, loadOptions);
             return Ok(result);
         }
