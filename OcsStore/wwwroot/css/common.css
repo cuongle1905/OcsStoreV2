@@ -269,8 +269,10 @@ a.icon-link, a.icon-link:active, a.icon-link:hover, a.icon-link:hover {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 60px;
+    height: 54px;
     background: white;
+    border-top: solid 1px #eee;
+    color: var(--gray);
     z-index: 999;
 }
 

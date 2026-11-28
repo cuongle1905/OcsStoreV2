@@ -46,9 +46,6 @@
         if (isAdmin || permissionIds.Contains(Permission.ViewReceivings))
             menuItems.Add(new MenuItem() { Text = "Nhập kho", Icon = "dx-icon-cart", Link = "receiving" });
 
-        if (isAdmin || permissionIds.Contains(Permission.ViewRawProcessings))
-            menuItems.Add(new MenuItem() { Text = "Rang", Icon = "bi bi-brightness-high", Link = "rawprocessing" });
-
         if (isAdmin || permissionIds.Contains(Permission.ViewProductProcessings))
             menuItems.Add(new MenuItem() { Text = "Trộn", Icon = "dx-icon-preferences", Link = "productprocessing" });
 
@@ -57,6 +54,9 @@
 
         if (isAdmin || permissionIds.Contains(Permission.BillingManagement))
             menuItems.Add(new MenuItem() { Text = "Công nợ khách", Icon = "dx-icon-box", Link = "billing" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ViewRawProcessings))
+            menuItems.Add(new MenuItem() { Text = "Rang", Icon = "bi bi-brightness-high", Link = "rawprocessing" });
 
         if (isAdmin || permissionIds.Contains(Permission.ManageExpenses))
             menuItems.Add(new MenuItem() { Text = "Chi", Icon = "bi bi-coin", Link = "expenses" });
@@ -74,7 +74,7 @@
     }
 }
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="">
