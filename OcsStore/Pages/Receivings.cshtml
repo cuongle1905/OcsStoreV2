@@ -22,8 +22,7 @@ Html.DevExtreme().DataGrid<ReceivingDetailView>()
     .ShowRowLines(true)
     .WordWrapEnabled(true)
     .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(true).PageSize(20))
-    .Pager(p => p.ShowPageSizeSelector(true).AllowedPageSizes([20, 30, 50]))
+    .Paging(p => p.Enabled(false))
     .OnContentReady("onGridContentReadyExpandFirstGroup")
     .Columns(columns =>
     {

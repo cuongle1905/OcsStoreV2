@@ -6,7 +6,7 @@
     bool hasToken = !string.IsNullOrEmpty(Session.Token(Context.Request));
     bool isAdmin = Session.IsAdmin(Context.Request);
     string sourceUrl = Context.Request.Query["SourceUrl"].ToString();
-    const int maxNumberOfFooterItems = 6;
+    const int maxNumberOfFooterItems = 5;
 
     string itemGroupId = Context.Request.Query["ItemGroup"].ToString();
     if (string.IsNullOrEmpty(itemGroupId) || itemGroupId == "null")
@@ -38,22 +38,22 @@
     if (hasToken)
     {
         if (isAdmin || permissionIds.Contains(Permission.AdminReport))
-            menuItems.Add(new MenuItem() { Text = "Trang chủ", Icon = "dx-icon-home", Link = "/" });
+            menuItems.Add(new MenuItem() { Text = "Trang chủ", Icon = "icon-home", Link = "/" });
         
         if (isAdmin || permissionIds.Contains(Permission.ViewStock))
-            menuItems.Add(new MenuItem() { Text = "Tồn kho", Icon = "dx-icon-box", Link = "stock" });
-
-        if (isAdmin || permissionIds.Contains(Permission.ViewReceivings))
-            menuItems.Add(new MenuItem() { Text = "Nhập kho", Icon = "dx-icon-cart", Link = "receiving" });
+            menuItems.Add(new MenuItem() { Text = "Tồn kho", Icon = "icon-box", Link = "stock" });
 
         if (isAdmin || permissionIds.Contains(Permission.ViewProductProcessings))
-            menuItems.Add(new MenuItem() { Text = "Trộn", Icon = "dx-icon-preferences", Link = "productprocessing" });
+            menuItems.Add(new MenuItem() { Text = "Trộn", Icon = "icon-sliders-horizontal", Link = "productprocessing" });
 
         if (isAdmin || permissionIds.Contains(Permission.ViewSales))
-            menuItems.Add(new MenuItem() { Text = "Bán hàng", Icon = "dx-icon-coffee", Link = "sales" });
+            menuItems.Add(new MenuItem() { Text = "Bán hàng", Icon = "icon-shopping-cart", Link = "sales" });
 
         if (isAdmin || permissionIds.Contains(Permission.BillingManagement))
-            menuItems.Add(new MenuItem() { Text = "Công nợ khách", Icon = "dx-icon-box", Link = "billing" });
+            menuItems.Add(new MenuItem() { Text = "Công nợ khách", Icon = "icon-circle-dollar-sign", Link = "billing" });
+
+        if (isAdmin || permissionIds.Contains(Permission.ViewReceivings))
+            menuItems.Add(new MenuItem() { Text = "Nhập kho", Icon = "icon-shopping-cart", Link = "receiving" });
 
         if (isAdmin || permissionIds.Contains(Permission.ViewRawProcessings))
             menuItems.Add(new MenuItem() { Text = "Rang", Icon = "bi bi-brightness-high", Link = "rawprocessing" });
@@ -83,6 +83,9 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
     <link href="https://fonts.googleapis.com/css?family=Roboto" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/css?family=Roboto+Condensed" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wdth,wght@75,700;100,700&amp;display=swap" rel="stylesheet">
@@ -91,6 +94,7 @@
 
     <link href="~/css/devextreme/bootstrap.css" rel="stylesheet" />
     <link href="~/css/devextreme/dx.light.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/lucide-static@latest/font/lucide.css" />
 
     <script src="~/js/devextreme/jquery.js"></script>
     <script src="~/js/devextreme/bootstrap.js"></script>
@@ -259,15 +263,11 @@
         }
 
     </script>
-    <div style="position: fixed; left: 0; right: 0; top: 0; z-index: 1000">
-        <div id="top-bar" class="mobile-content d-flex align-items-center p-2">
-            @if (hasToken)
-            {
-                <div><a id="go-back" class="back-arrow" href="#"><i class="bi bi-arrow-left-short"></i></a></div>
-            }
-            <div id="page-title" class="flex-fill">
-                UNI COFFEE
-            </div>
+    <div id="top-bar">
+        <div id="top-bar-content" class="mobile-content d-flex align-items-center p-2">
+            <img src="/images/coffee-bean-blue.png" />
+            <span class="fw-800 flex-fill">UNI COFFEE</span>
+
             @if (hasToken && menuItems.Count > maxNumberOfFooterItems)
             {
                 <a id="menu-button" href="#" class="text-link" onclick="showHideMenu()">
@@ -275,13 +275,22 @@
                         <span style="font-size: 1rem; margin-right: 0.4rem;">Danh mục</span><i class="bi bi-grid"></i>
                     </div>
                 </a>
-@*                 <a id="expand-collapse-button" href="#" class="me-2" onclick="expandCollapseButtonClicked()"><i class="bi bi-arrows-expand-vertical"></i></a>
-                <a id="logout-button" href="#" onclick="logout()"><i class="bi bi-box-arrow-right"></i></a> *@
             }
         </div>
     </div>
     @if (hasToken)
     {
+        <div id="page-header" style="height: 50px">
+            <div class="mobile-content">
+                <div class="d-flex align-items-center">
+                    <a id="go-back" class="back-arrow" href="#"><i class="bi bi-arrow-left-short"></i></a>
+                    <div id="page-title" class="flex-fill">
+                        UNI COFFEE
+                    </div>
+                </div>
+            </div>
+        </div>
+
         int menuIndex = 0;
         string href = Context.Request.Path.ToString().ToLower().Replace("/index", "/").Replace("/new?", "?").Replace("/stockcard", "/stock").Replace("/items", "/datamanagement");
         Console.WriteLine(href);

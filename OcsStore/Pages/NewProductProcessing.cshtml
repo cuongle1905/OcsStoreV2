@@ -22,7 +22,7 @@ Html.DevExtreme().DataGrid<ProcessingInputView>()
     .ShowRowLines(true)
     .WordWrapEnabled(true)
     .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(true).PageSize(15))
+    .Paging(p => p.Enabled(false))
     .OnContentReady("defaultOnGridContentReady")
     .Columns(columns =>
     {

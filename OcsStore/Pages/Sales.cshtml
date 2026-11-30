@@ -40,8 +40,7 @@ Html.DevExtreme().DataGrid<BillView>()
     })
     .Editing(e => e.AllowUpdating(true).Mode(GridEditMode.Batch).SelectTextOnEditStart(true))
     .OnEditorPreparing("onEditorPreparing")
-    .Paging(p => p.Enabled(true).PageSize(15))
-    .Pager(p => p.ShowPageSizeSelector(true).AllowedPageSizes([15, 30, 50]))
+    .Paging(p => p.Enabled(false))
     .Summary(s => s
         .TotalItems(items =>
         {

@@ -24,8 +24,7 @@ Html.DevExtreme().DataGrid<ProcessingInputView>()
     .ShowRowLines(true)
     .WordWrapEnabled(true)
     .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(true).PageSize(20))
-    .Pager(p => p.ShowPageSizeSelector(true).AllowedPageSizes([20, 30, 50]))
+    .Paging(p => p.Enabled(false))
     .OnContentReady("onGridContentReadyExpandFirstGroup")
     .Columns(columns =>
     {
@@ -39,7 +38,7 @@ Html.DevExtreme().DataGrid<ProcessingInputView>()
     })
     .OnCellPrepared("onCellPreparedGroupFixedRightColumn")
     .Editing(e => e.AllowUpdating(false))
-    .Paging(p => p.Enabled(true).PageSize(20))
+    .Paging(p => p.Enabled(false))
     .Summary(s => s
         .TotalItems(items =>
         {

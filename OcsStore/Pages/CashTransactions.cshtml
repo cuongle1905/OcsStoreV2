@@ -24,7 +24,7 @@ Html.DevExtreme().DataGrid<CashTransaction>()
         columns.AddFor(m => m.Balance).Caption("Tồn quỹ").Width(80).Alignment(HorizontalAlignment.Right).Format("#,##0").CellTemplate(new JS("cashTransactionCellTemplate"));
     })
     .Editing(e => e.AllowUpdating(false))
-    .Paging(p => p.Enabled(true).PageSize(20))
+    .Paging(p => p.Enabled(false))
 )
 <script>
     pageTitle = "Báo cáo tiền mặt";

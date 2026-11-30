@@ -21,7 +21,7 @@
     .ShowRowLines(true)
     .WordWrapEnabled(true)
     .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(true).PageSize(15))
+    .Paging(p => p.Enabled(false))
     .OnContentReady("defaultOnGridContentReady")
     .OnRowPrepared("onRowPreparedInactive")
     .OnInitNewRow("onInitNewRow")
