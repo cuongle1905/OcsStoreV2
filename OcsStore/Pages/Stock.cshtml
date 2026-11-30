@@ -77,6 +77,7 @@ Html.DevExtreme().DataGrid<StockView>()
 
     $(function () {
         $("#main-grid").first().prepend($("#tab-container"));
+        $("#main-grid").css("height", "70%");
 
         const topSection = $("#top-section");
         $("#main-grid").first().prepend(topSection);

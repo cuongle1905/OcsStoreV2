@@ -51,6 +51,7 @@ Html.DevExtreme().DataGrid<ProcessingInputView>()
     $(function () {
         const topSection = $("#top-section");
         $("#main-grid").first().prepend(topSection);
+        $("#main-grid").css("height", "70%");
 
         appendDateTimeFields({ container: topSection, dateWidth: "12rem" });
 

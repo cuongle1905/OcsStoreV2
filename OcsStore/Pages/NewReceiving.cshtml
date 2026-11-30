@@ -45,6 +45,7 @@ Html.DevExtreme().DataGrid<ReceivingDetailView>()
     }
 
     $(function () {
+        $("#main-grid").css("height", "70%");
         appendDateTimeFields({ containerId: "top-section", onDateChanged: dateValueChanged });
         
         appendSaveButtonToGrid();

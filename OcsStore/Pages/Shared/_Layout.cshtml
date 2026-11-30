@@ -41,34 +41,34 @@
             menuItems.Add(new MenuItem() { Text = "Trang chủ", Icon = "icon-home", Link = "/" });
         
         if (isAdmin || permissionIds.Contains(Permission.ViewStock))
-            menuItems.Add(new MenuItem() { Text = "Tồn kho", Icon = "icon-box", Link = "stock" });
+            menuItems.Add(new MenuItem() { Text = "Tồn kho", Icon = "icon-box", Link = "/stock" });
 
         if (isAdmin || permissionIds.Contains(Permission.ViewProductProcessings))
-            menuItems.Add(new MenuItem() { Text = "Trộn", Icon = "icon-sliders-horizontal", Link = "productprocessing" });
+            menuItems.Add(new MenuItem() { Text = "Trộn", Icon = "icon-sliders-horizontal", Link = "/productprocessing" });
 
         if (isAdmin || permissionIds.Contains(Permission.ViewSales))
-            menuItems.Add(new MenuItem() { Text = "Bán hàng", Icon = "icon-shopping-cart", Link = "sales" });
+            menuItems.Add(new MenuItem() { Text = "Bán hàng", Icon = "icon-shopping-cart", Link = "/sales" });
 
         if (isAdmin || permissionIds.Contains(Permission.BillingManagement))
-            menuItems.Add(new MenuItem() { Text = "Công nợ khách", Icon = "icon-circle-dollar-sign", Link = "billing" });
+            menuItems.Add(new MenuItem() { Text = "Công nợ khách", Icon = "icon-circle-dollar-sign", Link = "/billing" });
 
         if (isAdmin || permissionIds.Contains(Permission.ViewReceivings))
-            menuItems.Add(new MenuItem() { Text = "Nhập kho", Icon = "icon-shopping-cart", Link = "receiving" });
+            menuItems.Add(new MenuItem() { Text = "Nhập kho", Icon = "icon-shopping-cart", Link = "/receiving" });
 
         if (isAdmin || permissionIds.Contains(Permission.ViewRawProcessings))
-            menuItems.Add(new MenuItem() { Text = "Rang", Icon = "bi bi-brightness-high", Link = "rawprocessing" });
+            menuItems.Add(new MenuItem() { Text = "Rang", Icon = "bi bi-brightness-high", Link = "/rawprocessing" });
 
         if (isAdmin || permissionIds.Contains(Permission.ManageExpenses))
-            menuItems.Add(new MenuItem() { Text = "Chi", Icon = "bi bi-coin", Link = "expenses" });
+            menuItems.Add(new MenuItem() { Text = "Chi", Icon = "bi bi-coin", Link = "/expenses" });
 
         if (isAdmin)
-            menuItems.Add(new MenuItem() { Text = "Báo cáo tiền mặt", Icon = "bi bi-coin", Link = "cashtransactions" });
+            menuItems.Add(new MenuItem() { Text = "Báo cáo tiền mặt", Icon = "bi bi-coin", Link = "/cashtransactions" });
 
         if (isAdmin || permissionIds.Contains(Permission.ManageInventories))
-            menuItems.Add(new MenuItem() { Text = "Kiểm kê", Icon = "bi bi-journal", Link = "inventory" });
+            menuItems.Add(new MenuItem() { Text = "Kiểm kê", Icon = "bi bi-journal", Link = "/inventory" });
 
         if (isAdmin || permissionIds.Contains(Permission.DataManagement))
-            menuItems.Add(new MenuItem() { Text = "Quản lý dữ liệu", Icon = "bi bi-stack", Link = "datamanagement" });
+            menuItems.Add(new MenuItem() { Text = "Quản lý dữ liệu", Icon = "bi bi-stack", Link = "/datamanagement" });
 
         menuItems.Add(new MenuItem() { Text = "Logout", Icon = "bi bi-box-arrow-right", Link = "#" });
     }

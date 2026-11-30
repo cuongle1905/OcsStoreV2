@@ -58,6 +58,7 @@
 
         $("#main-grid").first().prepend($("#tab-container"));
         $("#main-grid").first().prepend($("#top-section"));
+        $("#main-grid").css("height", "70%");
 
         addButton = appendButtonToGrid({style: "text", onClick: addData});
         appendUndoSaveButtonsToGrid();

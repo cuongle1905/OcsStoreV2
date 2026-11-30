@@ -114,6 +114,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
         
         const totalSection = $("#total-section");
         $("#main-grid").first().append(totalSection);
+        $("#main-grid").css("height", "50%");
 
         const totalContainer = appendFlexContainer({ container: totalSection, gap: 4 });
         totalContainer.addClass("justify-content-end pe-2");
