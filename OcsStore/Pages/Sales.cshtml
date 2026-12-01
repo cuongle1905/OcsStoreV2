@@ -16,6 +16,9 @@
 <script>
     dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
 </script>
+<div>
+    <div id="date-range-button" class="date-range-button"></div>
+</div>
 <div id="top-section" class="ms-auto me-auto" style="width: 100%;">
 </div>
 @(
@@ -80,7 +83,12 @@ Html.DevExtreme().DataGrid<BillView>()
         const flexContainer = appendFlexContainer({ container: topSection, gap: 2 });
         appendSelectField({ id: "customer-select-box", container: flexContainer, width: "10.4rem", title: "Khách hàng", dataSource: customers, onValueChanged: customerChanged });
 
-        appendDateRangeControl({ container: flexContainer, gap: 2, onValueChanged: onDateRangeChanged });
+        // appendDateRangeControl({ container: flexContainer, gap: 2, onValueChanged: onDateRangeChanged });
+
+        $("#date-range-button").dxButton({
+            text: "01-30/11/2026", stylingMode: "outlined", type: "default", height: "30px", icon: "calendar", onClick: showDateRangePanel
+        });
+        $("#date-range-button i.dx-icon").removeClass("dx-icon dx-icon-calendar").addClass("icon-calendar");
     });
 
     function customerChanged(e) {

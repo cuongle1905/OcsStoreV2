@@ -281,7 +281,7 @@
     @if (hasToken)
     {
         <div id="page-header" style="height: 50px">
-            <div class="mobile-content">
+            <div class="mobile-content" style="padding: 12px;">
                 <div class="d-flex align-items-center">
                     <a id="go-back" class="back-arrow" href="#"><i class="bi bi-arrow-left-short"></i></a>
                     <div id="page-title" class="flex-fill">
@@ -342,6 +342,26 @@
     <main id="main-content" class="mobile-content">
         @RenderBody()
     </main>
+    <div id="date-range-panel" class="overlay-full" style="visibility: hidden;">
+        <div class="bottom-fixed">
+            <div class="mobile-content bottom-sheet">
+                <div class="bottom-sheet-bar"></div>
+                <div class="bottom-sheet-header">
+                    <div class="bottom-sheet-title">Khoảng thời gian</div>
+                    <a href="#" onclick="closeDateRangePanel()">
+                        <i class="icon-x bottom-sheet-close"></i>
+                    </a>
+                </div>
+                <div id="date-range-panel-content" class="bottom-sheet-content">
+                    <div id="date-range-from-to"></div>
+                </div>
+                <div class="bottom-sheet-footer">
+                    <div id="bottom-sheet-reset"></div>
+                    <div id="bottom-sheet-apply"></div>
+                </div>
+            </div>
+        </div>
+    </div>
 @*<a id="scroll-to-top-button" class="my-floating-button" href="#" onclick="scrollToTop()"><i class="dx-icon-chevronup"></i></a>*@
 
 <script>
@@ -372,7 +392,123 @@
         //     links[0].children[0].classList.add("item-active");
         // } else {
         // }
+
+        $("#bottom-sheet-reset").dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: bottomSheetReset });
+
+        $("#bottom-sheet-apply").dxButton({
+            text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: bottomSheetApply
+        });
+
+        let dateRangeFromTo = $("#date-range-from-to");
+        dateRangeControl.fromDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-from", title: "Từ ngày", height: "30px", value: dateRangeControl.fromDate, onValueChanged: onDateRangeFromValueChanged });
+        dateRangeControl.toDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-to", title: "Đến ngày", height: "30px", value: dateRangeControl.toDate, onValueChanged: onDateRangeToValueChanged });
+
+        addDateOptions("day", "Ngày");
+        addDateOptions("week", "Tuần");
+        addDateOptions("month", "Tháng");
+        addDateOptions("year", "Năm");
+
     });
+
+    function addDateOptions(dateComponent, title) {
+        let container = $(`<div id="${dateComponent}-options" class="d-flex gap-2 mt-3">`).appendTo($("#date-range-panel-content"));
+        for (var i = 0; i < 3; i++) {
+            let div = $(`<div id='${dateComponent}-option-${i}'>`).appendTo(container);
+            let text = (i == 0 ? "trước" : (i == 1 ? "hiện tại" : "sau"));
+            div.dxButton({
+                text: `${title} ${text}`, stylingMode: (i == 1 ? "contained" : "outlined"), type: "default", height: "30px", onClick: dateOptionClicked
+            });
+            div.addClass("flex-fill-equal");
+        }
+    }
+
+    function dateOptionClicked(e) {
+        let text = e.component.option("text");
+        console.log("dateOptionClick", e, text);
+
+        let isPrevious = text.endsWith("trước");
+        let isNext = text.endsWith("sau");
+
+        if (text.startsWith("Ngày")) {
+            if (isPrevious) {
+                const date = dateRangeControl.fromDate.addDays(-1);
+                dateRangeControl.toDateBox.option("value", date);
+            } else if (isNext) {
+                dateRangeControl.fromDateBox.option("value", dateRangeControl.toDate.addDays(1));
+            } else {
+                const date = new Date();
+                dateRangeControl.setValues(date, date);
+            }
+        } else if (text.startsWith("Tuần")) {
+            if (isPrevious) { // Previous week
+                let toDate = dateRangeControl.fromDate;
+                let dayOfWeek = toDate.getDay(); // 0 (Sunday) to 6 (Saturday)
+                toDate = toDate.addDays(-dayOfWeek - 1);
+                const fromDate = toDate.addDays(-6);
+                dateRangeControl.setValues(fromDate, toDate);
+            } else if (isNext) { // Next week
+                let toDate = dateRangeControl.toDate;
+                let dayOfWeek = toDate.getDay(); // 0 (Sunday) to 6 (Saturday)
+                toDate = toDate.addDays(-dayOfWeek + 13);
+                const fromDate = toDate.addDays(-6);
+                dateRangeControl.setValues(fromDate, toDate);
+            } else { // Current week
+                let fromDate = new Date();
+                let dayOfWeek = fromDate.getDay(); // 0 (Sunday) to 6 (Saturday)
+                fromDate = fromDate.addDays(-dayOfWeek);
+                const toDate = fromDate.addDays(6);
+                dateRangeControl.setValues(fromDate, toDate);
+            }
+        } else if (text.startsWith("Tháng")) {
+            if (isPrevious) { // Previous month
+                const toDate = dateRangeControl.fromDate.firstDateOfMonth().addDays(-1);
+                const fromDate = toDate.firstDateOfMonth();
+                dateRangeControl.setValues(fromDate, toDate);
+            } else if (isNext) { // Next month
+                const fromDate = dateRangeControl.toDate.endDateOfMonth().addDays(1);
+                const toDate = fromDate.endDateOfMonth();
+                dateRangeControl.setValues(fromDate, toDate);
+            } else { // Current month
+                const fromDate = (new Date()).firstDateOfMonth();
+                const toDate = fromDate.endDateOfMonth();
+                dateRangeControl.setValues(fromDate, toDate);
+            }
+        } else {
+            if (isPrevious) { // Previous year
+                const toDate = dateRangeControl.fromDate.firstDateOfYear().addDays(-1);
+                const fromDate = toDate.firstDateOfYear();
+                dateRangeControl.setValues(fromDate, toDate);
+            } else if (isNext) { // Next year
+                const fromDate = dateRangeControl.toDate.endDateOfYear().addDays(1);
+                const toDate = fromDate.endDateOfYear();
+                dateRangeControl.setValues(fromDate, toDate);
+            } else { // Current year
+                const fromDate = (new Date()).firstDateOfYear();
+                const toDate = fromDate.endDateOfYear();
+                dateRangeControl.setValues(fromDate, toDate);
+            }
+        }
+    }
+
+    function showDateRangePanel() {
+        $("#date-range-panel").css("visibility", "visible");
+    }
+
+    function closeDateRangePanel() {
+        $("#date-range-panel").css("visibility", "hidden");
+    }
+
+    function bottomSheetReset() {
+
+    }
+
+    function bottomSheetApply() {
+
+    }
+
+    function dateOptionClick(e) {
+
+    }
 </script>
 </body>
 

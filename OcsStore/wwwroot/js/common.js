@@ -796,6 +796,7 @@ function appendDateBox(e) {
     console.log("appendDateBox", e);
     const div = appendControlDiv(e);
     div.dxDateBox({
+        elementAttr: { class: "left-icon-datebox" },
         disabled: e.disabled,
         width: e.width,
         height: e.height ?? "24px",
@@ -804,7 +805,8 @@ function appendDateBox(e) {
         value: e.value ?? new Date(),
         displayFormat: "dd/MM/yyyy",
         dropDownOptions: {
-            position: { of: `#${e.id}`, at: "left bottom", my: "left top", offset: "0 2" }
+            // position: { of: `#${e.id}`, at: "left bottom", my: "left top", offset: "0 2" }
+            position: { my: "center", at: "center", of: window }
         }
     });
 
@@ -1217,8 +1219,13 @@ var dateRangeControl = {
         this.toDateBox.option("value", date2);
         this.dateChanging = false;
         dateRangeControl.onValueChanged();
-    }
+    },
+    onValueChanged: onDateRangeValueChanged
 };
+
+function onDateRangeValueChanged() {
+
+}
 
 function appendDateRangeControl(e) {
     if (e.gap == undefined)
@@ -1238,7 +1245,7 @@ function appendDateRangeControl(e) {
 }
 
 function onDateRangeFromValueChanged(e) {
-    // console.log("onDateRangeFromValueChanged", e);
+    console.log("onDateRangeFromValueChanged", e);
     dateRangeControl.fromDate = e.value;
 
     if (e.value > dateRangeControl.toDate)
@@ -1248,7 +1255,7 @@ function onDateRangeFromValueChanged(e) {
 }
 
 function onDateRangeToValueChanged(e) {
-    // console.log("onDateRangeToValueChanged", e);
+    console.log("onDateRangeToValueChanged", e);
     dateRangeControl.toDate = e.value;
 
     if (e.value < dateRangeControl.fromDate)

@@ -176,10 +176,10 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     width: 440px;
 }
 
-@media (max-width: 430px) {
+@media (max-width: 440px) {
     .mobile-content {
-        margin-left: 8px;
-        margin-right: 8px;
+        margin-left: 0;
+        margin-right: 0;
         width: auto;
     }
 }
@@ -209,7 +209,6 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     left: 0;
     right: 0;
     top: 40px;
-    padding: 12px;
 }
 
 #page-title {
@@ -258,6 +257,69 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 }
 .footer-menu-link-active .footer-menu-item {
     color: var(--common-color-main);
+}
+
+.bottom-sheet {
+    display: block;
+    background-color: white;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    padding-top: 10px;
+    padding-bottom: 16px;
+}
+
+.bottom-sheet-bar {
+    margin-left: auto;
+    margin-right: auto;
+    margin-bottom: 8px;
+    width: 50px;
+    height: 4px;
+    background-color: #aaa;
+    border-radius: 2px;
+}
+
+.bottom-sheet-header {
+    display: flex;
+    align-items: center;
+    padding-left: 12px;
+    padding-right: 4px;
+}
+
+.bottom-sheet-title {
+    flex-grow: 1;
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+.bottom-sheet-header i.bottom-sheet-close {
+    font-size: 24px;
+    padding: 8px;
+}
+
+.bottom-sheet-content {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.bottom-sheet-footer {
+    display: flex;
+    gap: 12px;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-top: 20px;
+}
+
+.bottom-sheet-footer div {
+    flex: 1 1 0;
+}
+
+.date-range-button i {
+    padding-right: 8px;
+}
+
+#date-range-from-to {
+    display: flex;
+    gap: 12px;
 }
 
 #language-button .dx-button-mode-text .dx-icon {
@@ -325,6 +387,11 @@ a.menu-link:not(:first-child) .menu-item {
     /* font-weight: 600; */
     background-color: #ebf5fd !important; /* #ebf5fd */
     color: var(--common-color-main) !important
+}
+
+a, a:active, a:hover, a:active {
+    color: var(--common-color-main);
+    text-decoration: none;
 }
 
 a.text-link, a.text-link:active, a.text-link:hover, a.text-link:active {
@@ -397,6 +464,7 @@ a.back-arrow .dx-icon-arrowleft::before {
 
 .data-field {
     margin-bottom: 10px;
+    flex: 1 1 0;
 }
 
 .field-title {
@@ -435,6 +503,16 @@ a.back-arrow .dx-icon-arrowleft::before {
 .dx-datebox .dx-texteditor-input {
     text-align: center;
 }
+
+.left-icon-datebox .dx-texteditor-container {
+    flex-direction: row-reverse;
+}
+
+/* Optional: Adjust padding so text doesn't touch the icon */
+.left-icon-datebox .dx-texteditor-input {
+    padding-left: 8px;
+}
+
 
 .align-right-numberbox .dx-texteditor-input {
     text-align: right;
@@ -555,4 +633,25 @@ i.bi.bi-trash {
 
 .dx-popup-title.dx-toolbar .dx-toolbar-label {
     font-size: 14px;
+}
+
+.overlay-full {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1499;
+}
+
+.bottom-fixed {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.flex-fill-equal {
+    flex: 1 1 0;
 }

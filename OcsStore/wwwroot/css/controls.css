@@ -278,9 +278,9 @@
 .date-overlay-layer {
     position: absolute;
     background-color: white;
-    left: 2px;
+    left: 2.8rem;
     top: 0px;
-    right: 2.8rem;
+    right: 2px;
     bottom: 0px;
     z-index: 99;
     text-align: center;
@@ -432,4 +432,10 @@
 .dx-selectbox.hide-editor-selectbox .dx-placeholder {
     width: 100%;
     text-align: center;
+}
+
+.dx-datebox-date .dx-dropdowneditor-icon::before {
+    content: "\e063";
+    font-family: "lucide";
+    transform: scale(0.8);
 }
