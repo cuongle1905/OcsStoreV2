@@ -24,7 +24,7 @@
 @(
 Html.DevExtreme().DataGrid<BillView>()
     .ID("main-grid")
-    .DataSource(d => d.Mvc().Controller("Sales").LoadAction("GetBills").LoadMethod("POST").LoadParams(new { CustomerId = new JS("function() { return customerId; }"), FromDate = new JS("function() { return dateRangeControl.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeControl.toDate.toISOString(); }") }).Key("Id"))
+    .DataSource(d => d.Mvc().Controller("Sales").LoadAction("GetBills").LoadMethod("POST").LoadParams(new { CustomerId = new JS("function() { return customerId; }"), FromDate = new JS("function() { return dateRangeBox.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeBox.toDate.toISOString(); }") }).Key("Id"))
     .RemoteOperations(false)
     .ShowBorders(true)
     .ShowRowLines(true)
@@ -67,6 +67,7 @@ Html.DevExtreme().DataGrid<BillView>()
     var mainGrid;
     var customerId = 0;
     var canManageSales = @(canManageSales);
+    var dateRangeBox = defaultDateRange;
 
     $(function () {
         mainGrid = $("#main-grid").dxDataGrid("instance");
@@ -85,10 +86,8 @@ Html.DevExtreme().DataGrid<BillView>()
 
         // appendDateRangeControl({ container: flexContainer, gap: 2, onValueChanged: onDateRangeChanged });
 
-        $("#date-range-button").dxButton({
-            text: "01-30/11/2026", stylingMode: "outlined", type: "default", height: "30px", icon: "calendar", onClick: showDateRangePanel
-        });
-        $("#date-range-button i.dx-icon").removeClass("dx-icon dx-icon-calendar").addClass("icon-calendar");
+        dateRangeBox = $("#date-range-button").dateRangeBox();
+        dateRangeBox.onValueChanged = onDateRangeChanged;
     });
 
     function customerChanged(e) {
@@ -97,6 +96,7 @@ Html.DevExtreme().DataGrid<BillView>()
     }
 
     function onDateRangeChanged() {
+        console.log("onDateRangeChanged");
         mainGrid.refresh();
     }
 

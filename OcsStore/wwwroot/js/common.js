@@ -13,6 +13,11 @@ Date.prototype.ddMMyyyy = function () {
     return `${dd}/${MM}/${yyyy}`;
 };
 
+Date.prototype.dd = function () {
+    const dd = this.getDate().toString().padStart(2, '0');
+    return dd;
+};
+
 function defaultOnGridContentReady(e) {
     $(".dx-header-row > td").css("text-align", "center");
 
@@ -1215,8 +1220,8 @@ var dateRangeControl = {
     setValues: function (date1, date2) {
         console.log("dateRangeControl - setValues", date1, date2);
         this.dateChanging = true;
-        this.fromDateBox.option("value", date1);
-        this.toDateBox.option("value", date2);
+        this.fromDateBox?.option("value", date1);
+        this.toDateBox?.option("value", date2);
         this.dateChanging = false;
         dateRangeControl.onValueChanged();
     },
