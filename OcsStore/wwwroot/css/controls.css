@@ -222,9 +222,9 @@
     font: 14px/14px DXIcons;
 }
 
-.dx-placeholder {
+/*.dx-placeholder {
     top: -2px;
-}
+}*/
 
 .dx-dropdowneditor-icon::before {
     content: "\f016";

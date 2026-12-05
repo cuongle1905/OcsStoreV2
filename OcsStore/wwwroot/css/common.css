@@ -313,7 +313,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     flex: 1 1 0;
 }
 
-.date-range-button i {
+.dx-button i[class^="icon-"], .dx-button i[class*=" icon-"] {
     padding-right: 8px;
 }
 
@@ -658,4 +658,22 @@ i.bi.bi-trash {
 
 .flex-fill-double {
     flex: 2 1 0;
+}
+
+.filter-field-title {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    font-weight: 800;
+    font-size: 1.2rem;
+}
+
+.dx-searchbox .dx-icon-search {
+    font-family: 'lucide' !important;
+    font-size: 16px;
+    color: inherit;
+}
+
+.dx-searchbox .dx-icon-search::before {
+    content: "\e151";
+    color: inherit;
 }

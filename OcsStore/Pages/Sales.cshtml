@@ -16,8 +16,9 @@
 <script>
     dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
 </script>
-<div>
+<div id="data-filter" class="d-flex gap-3">
     <div id="date-range-button" class="date-range-button"></div>
+    <div id="filter-button"></div>
 </div>
 <div id="top-section" class="ms-auto me-auto" style="width: 100%;">
 </div>
@@ -68,6 +69,7 @@ Html.DevExtreme().DataGrid<BillView>()
     var customerId = 0;
     var canManageSales = @(canManageSales);
     var dateRangeBox = defaultDateRange;
+    var filterBox;
 
     $(function () {
         mainGrid = $("#main-grid").dxDataGrid("instance");
@@ -88,6 +90,12 @@ Html.DevExtreme().DataGrid<BillView>()
 
         dateRangeBox = $("#date-range-button").dateRangeBox();
         dateRangeBox.onValueChanged = onDateRangeChanged;
+
+        filterBox = $("#filter-button").filterBox();
+
+        $("#page-header").children(0).append($("#data-filter"));
+        $("#page-header").css("height", "70px");
+        $("#main-content").css("top", "110px");
     });
 
     function customerChanged(e) {

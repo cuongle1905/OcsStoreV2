@@ -344,7 +344,6 @@
     <main id="main-content" class="mobile-content">
         @RenderBody()
     </main>
-
 <script>
 
     $(function () {
@@ -401,6 +400,77 @@
         addDateOptions("week", "Tuần");
         addDateOptions("month", "Tháng");
         addDateOptions("year", "Năm");
+
+        return div
+    };
+    const tasks = [{ id: 1, text: 'Prepare 2026 Financial' },
+    { id: 2, text: 'Prepare 2026 Marketing Plan' },
+    { id: 3, text: 'Update Personnel Files' },
+    { id: 4, text: 'Review Health Insurance Options Under the Affordable Care Act' },
+    { id: 5, text: 'New Brochures' }];
+
+    function showFilterPanel(e) {
+        let div = $("#filter-panel");
+        console.log("filter-panel ", div);
+        if (div.length > 0) {
+            div.remove();
+        }
+
+        div = $(`<div id="filter-panel" class="overlay-full" style="visibility: visible;">
+                    <div class="bottom-fixed">
+                        <div class="mobile-content bottom-sheet">
+                            <div class="bottom-sheet-bar"></div>
+                            <div class="bottom-sheet-header">
+                                <div class="bottom-sheet-title">Bộ lọc</div>
+                                <a href="#" onclick="closeFilterPanel()">
+                                    <i class="icon-x bottom-sheet-close"></i>
+                                </a>
+                            </div>
+                            <div id="filter-panel-content" class="bottom-sheet-content">
+                                <div id="filter-field-title-0" class="filter-field-title">Khách hàng</div>
+                                <div id="filter-field-list-0" class="filter-field-list"></div>
+
+                                <div id="filter-field-title-0" class="filter-field-title">Thanh toán</div>
+                            </div>
+                            <div class="bottom-sheet-footer">
+                                <div id="filter-reset"></div>
+                                <div id="filter-apply"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`).appendTo("body");
+
+        // $("#filter-field-search-0").dxTextBox({ placeholder: "Tìm khách hàng", showClearButton: true, height: "30px",
+        //     buttons: [{ name: "search", location: "before", options: { icon: "search", stylingMode: "text" } }] });
+
+            
+
+        let divList = $('#filter-field-list-0');
+        const listWidget = divList.dxList({
+            dataSource: new DevExpress.data.DataSource({
+                store: new DevExpress.data.ArrayStore({
+                    key: 'id',
+                    data: tasks,
+                }),
+            }),
+            height: 400,
+            searchEnabled: true,
+            searchExpr: 'text',
+            showSelectionControls: true,
+            selectionMode: 'all',
+            selectByClick: true,
+            onSelectionChanged() {
+                // $('#selectedItemKeys').text(listWidget.option('selectedItemKeys').join(', '));
+            },
+        }).dxList('instance');
+
+        divList.find("dx-list-search").css("height", "30px");
+        divList.find(".dx-placeholder").attr("data-dx_placeholder", "Tìm khách hàng");
+        // divList.find("div.dx-icon-search").removeClass("dx-icon dx-icon-search").addClass("icon-search");
+
+        $("#filter-reset").dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: resetFilter });
+
+        $("#filter-apply").dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: applyFilter });
 
         return div
     };
@@ -505,19 +575,48 @@
         closeDateRangePanel()
     }
 
+    function closeFilterPanel() {
+        $("#filter-panel").remove();
+    }
+
+    function resetFilter() {
+    }
+
+    function applyFilter() {
+
+    }
+
     $.fn.dateRangeBox = function (options) {
         const fromDate = (new Date()).firstDateOfMonth();
         const toDate = fromDate.endDateOfMonth();
         let button = this.dxButton({
-            text: `${fromDate.dd()}-${toDate.ddMMyyyy()}`, stylingMode: "outlined", type: "default", height: "30px", icon: "calendar", onClick: showDateRangePanel
+            text: `${fromDate.dd()}-${toDate.ddMMyyyy()}`, stylingMode: "outlined", height: "30px", icon: "calendar", onClick: showDateRangePanel
         }).dxButton("instance");;
+
         this.find("i.dx-icon").removeClass("dx-icon dx-icon-calendar").addClass("icon-calendar");
+        
         return {
             button: button, fromDate: fromDate, toDate: toDate,
             setValues: function (from, to) {
                 this.fromDate = from;
                 this.toDate = to;
                 this.button.option("text", `${from.dd()}-${to.ddMMyyyy()}`);
+                this.onValueChanged();
+            }, onValueChanged: function () { }
+        };
+    };
+
+    $.fn.filterBox = function (options) {
+        let button = this.dxButton({
+            text: "Bộ lọc", icon: "filter", stylingMode: "outlined", height: "30px", onClick: showFilterPanel
+        }).dxButton("instance");
+        
+        this.find("i.dx-icon").removeClass("dx-icon dx-icon-filter").addClass("icon-filter");
+
+        return {
+            button: button,
+            setValue: function (value) {
+                this.button.option("type", "default");
                 this.onValueChanged();
             }, onValueChanged: function () { }
         };
