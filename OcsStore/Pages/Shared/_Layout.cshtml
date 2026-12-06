@@ -593,7 +593,7 @@
 
     function applyDateRange() {
         dateRangeBox.setValues(dateRangeControl.fromDate, dateRangeControl.toDate);
-        closeDateRangePanel()
+        closeDateRangePanel();
     }
 
     function closeFilterPanel() {
@@ -616,8 +616,21 @@
             filters.items[i] = filter;
         }
         console.log("filters", filters);
+        updateFilterButton();
         filters.onSelectedValuesChanged();
         closeFilterPanel();
+    }
+
+    function updateFilterButton() {
+        let filtersSelected = false;
+        for (var i = 0; i < filters.items.length; i++) {
+            let filter = filters.items[i];
+            if (filter.selectedValues.length > 0) {
+                filtersSelected = true;
+                break;
+            }
+        }
+        filterBox.button.option("type", filtersSelected ? "default" : "");
     }
 
     $.fn.dateRangeBox = function (options) {
@@ -635,6 +648,10 @@
                 this.fromDate = from;
                 this.toDate = to;
                 this.button.option("text", getDateRangeText(from, to));
+
+                let isDefaultRange = getDateRangeText(from, to) == getDateRangeText(defaultDateRange.fromDate, defaultDateRange.toDate);
+                this.button.option("type", isDefaultRange ? "" : "default");
+
                 this.onValueChanged();
             }, onValueChanged: function () { }
         };
