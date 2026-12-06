@@ -81,7 +81,8 @@ Html.DevExtreme().DataGrid<BillView>()
         mainGrid = $("#main-grid").dxDataGrid("instance");
 
         if (canManageSales) {
-            appendTopAddButtonToGrid({ onClick: function() {
+            $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
+            appendTopAddButtonToGrid({ containerId: "page-title-add-button", text: "Tạo đơn", onClick: function() {
                 location.href = cellLinkUrl;
             }});
         }
@@ -92,8 +93,8 @@ Html.DevExtreme().DataGrid<BillView>()
         filterBox = $("#filter-button").filterBox();
 
         $("#page-header").children(0).append($("#data-filter"));
-        $("#page-header").css("height", "70px");
-        $("#main-content").css("top", "110px");
+
+        updateContentHeights();
     });
 
     function onFiltersChanged(e) {

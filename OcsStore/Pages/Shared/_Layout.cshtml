@@ -358,6 +358,20 @@
         }
     });
 
+    function updateContentHeights() {
+        setTimeout(() => {
+            let headerContent = $("#page-header").children()[0];
+            let headerHeight = headerContent.offsetHeight;
+            console.log("headerHeight", headerHeight);
+
+            $("#page-header").css("height", `${headerHeight}px`);
+            $("#main-content").css("top", `${headerHeight + 40}px`);
+
+            let gridHeight = $("#main-content")[0].offsetHeight - 40;
+            $("#main-grid").css("height", `${gridHeight}px`);
+        }, 200);
+    }
+
     function showDateRangePanel(e) {
         dateRangeControl.setValues(dateRangeBox.fromDate, dateRangeBox.toDate);
 

@@ -687,8 +687,10 @@ i.bi.bi-trash {
 }
 
 .filter-field-selected-count {
+    display: inline-block;
+    min-width: 28px;
     margin-left: 1rem;
-    padding: 4px 8px;
+    padding: 3px 6px;
     text-align: center;
     vertical-align: central;
     background-color: var(--common-color-main-light);
