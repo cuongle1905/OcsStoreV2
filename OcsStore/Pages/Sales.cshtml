@@ -16,7 +16,7 @@
 <script>
     dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
 </script>
-<div id="data-filter" class="d-flex gap-3">
+<div id="data-filter" class="d-flex gap-3 mt-3">
     <div id="date-range-button" class="date-range-button"></div>
     <div id="filter-button"></div>
 </div>
@@ -25,7 +25,7 @@
 @(
 Html.DevExtreme().DataGrid<BillView>()
     .ID("main-grid")
-    .DataSource(d => d.Mvc().Controller("Sales").LoadAction("GetBills").LoadMethod("POST").LoadParams(new { CustomerId = new JS("function() { return customerId; }"), FromDate = new JS("function() { return dateRangeBox.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeBox.toDate.toISOString(); }") }).Key("Id"))
+    .DataSource(d => d.Mvc().Controller("Sales").LoadAction("GetBills").LoadMethod("POST").LoadParams(new { CustomerIds = new JS("function() { return customerIds; }"), PaymentStatuses = new JS("function() { return selectedPaymentStatuses; }"), FromDate = new JS("function() { return dateRangeBox.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeBox.toDate.toISOString(); }") }).Key("Id"))
     .RemoteOperations(false)
     .ShowBorders(true)
     .ShowRowLines(true)
@@ -66,10 +66,16 @@ Html.DevExtreme().DataGrid<BillView>()
     cellLinkUrl = 'bill?sourceUrl=sales';
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
     var mainGrid;
-    var customerId = 0;
     var canManageSales = @(canManageSales);
     var dateRangeBox = defaultDateRange;
+    const paymentStatuses = [{ Id: 1, Name: 'Đã thanh toán' }, { Id: 2, Name: 'Chưa thanh toán' }];
+    filters = {
+        items: [{ name: "customers", title: "Khách hàng", values: customers, searchEnabled: true, selectedValues: [] }, { name: "paymentStatus", title: "Thanh toán", values: paymentStatuses, selectedValues: [] }],
+        onSelectedValuesChanged: onFiltersChanged
+    };
     var filterBox;
+    var customerIds = "";
+    var selectedPaymentStatuses = "";
 
     $(function () {
         mainGrid = $("#main-grid").dxDataGrid("instance");
@@ -79,14 +85,6 @@ Html.DevExtreme().DataGrid<BillView>()
                 location.href = cellLinkUrl;
             }});
         }
-        
-        const topSection = $("#top-section");
-        $("#main-grid").first().prepend(topSection);
-        
-        const flexContainer = appendFlexContainer({ container: topSection, gap: 2 });
-        appendSelectField({ id: "customer-select-box", container: flexContainer, width: "10.4rem", title: "Khách hàng", dataSource: customers, onValueChanged: customerChanged });
-
-        // appendDateRangeControl({ container: flexContainer, gap: 2, onValueChanged: onDateRangeChanged });
 
         dateRangeBox = $("#date-range-button").dateRangeBox();
         dateRangeBox.onValueChanged = onDateRangeChanged;
@@ -98,8 +96,9 @@ Html.DevExtreme().DataGrid<BillView>()
         $("#main-content").css("top", "110px");
     });
 
-    function customerChanged(e) {
-        customerId = e.value;
+    function onFiltersChanged(e) {
+        customerIds = filters.items[0].selectedValues.join(",");
+        selectedPaymentStatuses = filters.items[1].selectedValues.join(",");
         mainGrid.refresh();
     }
 

@@ -645,6 +645,14 @@ i.bi.bi-trash {
     z-index: 1499;
 }
 
+.full-fixed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
 .bottom-fixed {
     position: fixed;
     left: 0;
@@ -676,4 +684,14 @@ i.bi.bi-trash {
 .dx-searchbox .dx-icon-search::before {
     content: "\e151";
     color: inherit;
+}
+
+.filter-field-selected-count {
+    margin-left: 1rem;
+    padding: 4px 8px;
+    text-align: center;
+    vertical-align: central;
+    background-color: var(--common-color-main-light);
+    color: white;
+    border-radius: 14px;
 }

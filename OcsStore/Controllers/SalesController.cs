@@ -25,11 +25,18 @@ namespace OcsStore.Controllers
         }
 
         [HttpPost]
-        public IActionResult GetBills(int customerId, DateTime fromDate, DateTime toDate, DataSourceLoadOptions loadOptions)
+        public IActionResult GetBills(string customerIds, string paymentStatuses, DateTime fromDate, DateTime toDate, DataSourceLoadOptions loadOptions)
         {
+            var customerIdNumbers = Common.ValuesStringToShorts(customerIds);
+            var paymentStatusNumbers = Common.ValuesStringToShorts(paymentStatuses);
+            bool getAllPaymentStatuses = paymentStatusNumbers.Length != 1;
+            bool isPaid = false;
+            if (!getAllPaymentStatuses)
+                isPaid = paymentStatusNumbers[0] == 1;
+
             fromDate = Common.GetLocalDateWithoutTime(fromDate); // Remove hour, minute...
             toDate = Common.GetLocalDateWithoutTime(toDate); // Remove hour, minute...
-            var data = _context.BillViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerId <= 0 || i.Customer == customerId));
+            var data = _context.BillViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerIdNumbers.Length == 0 || customerIdNumbers.Contains(i.Customer)) && (getAllPaymentStatuses || i.Paid == isPaid));
             var result = DataSourceLoader.Load(data, loadOptions);
             return Ok(result);
         }

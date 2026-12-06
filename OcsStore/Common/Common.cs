@@ -31,5 +31,35 @@
             date = date.ToLocalTime();
             return new DateTime(date.Year, date.Month, date.Day);
         }
+
+        public static short[] ValuesStringToShorts(string valuesString)
+        {
+            var list = new List<short>();
+            if (!string.IsNullOrEmpty(valuesString))
+            {
+                var customerIdArray = (valuesString ?? "").Split(',');
+                foreach (var customerId in customerIdArray)
+                {
+                    if (!string.IsNullOrEmpty(customerId))
+                        list.Add(short.Parse(customerId));
+                }
+            }
+            return list.ToArray();
+        }
+
+        public static int[] ValuesStringToInts(string valuesString)
+        {
+            var list = new List<int>();
+            if (!string.IsNullOrEmpty(valuesString))
+            {
+                var customerIdArray = (valuesString ?? "").Split(',');
+                foreach (var customerId in customerIdArray)
+                {
+                    if (!string.IsNullOrEmpty(customerId))
+                        list.Add(int.Parse(customerId));
+                }
+            }
+            return list.ToArray();
+        }
     }
 }

@@ -18,6 +18,11 @@ Date.prototype.dd = function () {
     return dd;
 };
 
+Date.prototype.MM = function () {
+    const MM = (this.getMonth() + 1).toString().padStart(2, '0');
+    return MM;
+};
+
 function defaultOnGridContentReady(e) {
     $(".dx-header-row > td").css("text-align", "center");
 

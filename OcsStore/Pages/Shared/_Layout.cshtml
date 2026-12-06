@@ -132,6 +132,7 @@
         goBackAfterSaving = false;
         var selectedDateValue = @Html.Raw(selectedDate);
         var selectedDate = (selectedDateValue > 100000 ? new Date(selectedDateValue) : new Date());
+        var filters;
         
         function menuContainerOnClick() {
             console.log("menuContainerOnClick");
@@ -403,11 +404,6 @@
 
         return div
     };
-    const tasks = [{ id: 1, text: 'Prepare 2026 Financial' },
-    { id: 2, text: 'Prepare 2026 Marketing Plan' },
-    { id: 3, text: 'Update Personnel Files' },
-    { id: 4, text: 'Review Health Insurance Options Under the Affordable Care Act' },
-    { id: 5, text: 'New Brochures' }];
 
     function showFilterPanel(e) {
         let div = $("#filter-panel");
@@ -426,12 +422,7 @@
                                     <i class="icon-x bottom-sheet-close"></i>
                                 </a>
                             </div>
-                            <div id="filter-panel-content" class="bottom-sheet-content">
-                                <div id="filter-field-title-0" class="filter-field-title">Khách hàng</div>
-                                <div id="filter-field-list-0" class="filter-field-list"></div>
-
-                                <div id="filter-field-title-0" class="filter-field-title">Thanh toán</div>
-                            </div>
+                            <div id="filter-panel-content" class="bottom-sheet-content"></div>
                             <div class="bottom-sheet-footer">
                                 <div id="filter-reset"></div>
                                 <div id="filter-apply"></div>
@@ -443,29 +434,45 @@
         // $("#filter-field-search-0").dxTextBox({ placeholder: "Tìm khách hàng", showClearButton: true, height: "30px",
         //     buttons: [{ name: "search", location: "before", options: { icon: "search", stylingMode: "text" } }] });
 
-            
+        let divFilterContent = $("#filter-panel-content");
+        for (var i = 0; i < filters.items.length; i++) {
+            let filter = filters.items[i];
+            let divFieldTitle = $(`<div id="filter-field-title-${i}" class="filter-field-title">${filter.title}<span class="filter-field-selected-count">${filter.selectedValues.length}</span></div>`).appendTo(divFilterContent);
 
-        let divList = $('#filter-field-list-0');
-        const listWidget = divList.dxList({
-            dataSource: new DevExpress.data.DataSource({
-                store: new DevExpress.data.ArrayStore({
-                    key: 'id',
-                    data: tasks,
+            let divList = $(`<div id="filter-field-list-${i}" class="filter-field-list"></div>`).appendTo(divFilterContent);
+            let listConfigs = {
+                dataSource: new DevExpress.data.DataSource({
+                    store: new DevExpress.data.ArrayStore({
+                        key: 'Id',
+                        data: filter.values,
+                    }),
                 }),
-            }),
-            height: 400,
-            searchEnabled: true,
-            searchExpr: 'text',
-            showSelectionControls: true,
-            selectionMode: 'all',
-            selectByClick: true,
-            onSelectionChanged() {
-                // $('#selectedItemKeys').text(listWidget.option('selectedItemKeys').join(', '));
-            },
-        }).dxList('instance');
+                searchEnabled: filter.searchEnabled ?? false,
+                searchExpr: 'Name',
+                displayExpr: 'Name',
+                showSelectionControls: true,
+                selectAllText: "Tất cả",
+                selectionMode: 'all',
+                selectByClick: true,
+                selectedItemKeys: filter.selectedValues,
+                onSelectionChanged() {
+                    // $('#selectedItemKeys').text(listWidget.option('selectedItemKeys').join(', '));
+                    let count = divList.dxList("instance").option("selectedItemKeys").length;
+                    divFieldTitle.find("span.filter-field-selected-count").text(count);
+                }
+            }
 
-        divList.find("dx-list-search").css("height", "30px");
-        divList.find(".dx-placeholder").attr("data-dx_placeholder", "Tìm khách hàng");
+            if (filter.values.length >= 5) {
+                listConfigs.height = 300;
+            }
+
+            const listWidget = divList.dxList(listConfigs).dxList('instance');
+
+            divList.find(".dx-placeholder").attr("data-dx_placeholder", "Tìm " + filter.title.toLowerCase());
+        }
+        
+        divFilterContent.find("dx-list-search").css("height", "30px");
+
         // divList.find("div.dx-icon-search").removeClass("dx-icon dx-icon-search").addClass("icon-search");
 
         $("#filter-reset").dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: resetFilter });
@@ -580,17 +587,30 @@
     }
 
     function resetFilter() {
+        for (var i = 0; i < filters.items.length; i++) {
+            let list = $(`#filter-field-list-${i}`).dxList("instance");
+            list.option("selectedItemKeys", []);
+        }
     }
 
     function applyFilter() {
-
+        for (var i = 0; i < filters.items.length; i++) {
+            let filter = filters.items[i];
+            let list = $(`#filter-field-list-${i}`).dxList("instance");
+            filter.selectedValues = list.option("selectedItemKeys");
+            console.log("filter.selectedValues", filter.selectedValues);
+            filters.items[i] = filter;
+        }
+        console.log("filters", filters);
+        filters.onSelectedValuesChanged();
+        closeFilterPanel();
     }
 
     $.fn.dateRangeBox = function (options) {
         const fromDate = (new Date()).firstDateOfMonth();
         const toDate = fromDate.endDateOfMonth();
         let button = this.dxButton({
-            text: `${fromDate.dd()}-${toDate.ddMMyyyy()}`, stylingMode: "outlined", height: "30px", icon: "calendar", onClick: showDateRangePanel
+            text: getDateRangeText(fromDate, toDate), stylingMode: "outlined", height: "30px", icon: "calendar", onClick: showDateRangePanel
         }).dxButton("instance");;
 
         this.find("i.dx-icon").removeClass("dx-icon dx-icon-calendar").addClass("icon-calendar");
@@ -600,11 +620,34 @@
             setValues: function (from, to) {
                 this.fromDate = from;
                 this.toDate = to;
-                this.button.option("text", `${from.dd()}-${to.ddMMyyyy()}`);
+                this.button.option("text", getDateRangeText(from, to));
                 this.onValueChanged();
             }, onValueChanged: function () { }
         };
     };
+
+    function getDateRangeText(fromDate, toDate) {
+        const fromdd = fromDate.dd();
+        const fromMM = fromDate.MM();
+        const fromYear = fromDate.getFullYear();
+        const todd = toDate.dd();
+        const toMM = toDate.MM();
+        const toYear = toDate.getFullYear();
+        const toDateString = `${todd}/${toMM}/${toYear}`;
+        if (fromYear == toYear) {
+            if (fromMM == toMM) {
+                if (fromdd == todd) {
+                    return toDateString
+                } else {
+                    return `${fromdd}-${toDateString}`;
+                }
+            } else {
+                return `${fromdd}/${fromMM}-${toDateString}`;
+            }
+        } else {
+            return `${fromdd}/${fromMM}/${fromYear}-${toDateString}`;
+        }
+    }
 
     $.fn.filterBox = function (options) {
         let button = this.dxButton({
