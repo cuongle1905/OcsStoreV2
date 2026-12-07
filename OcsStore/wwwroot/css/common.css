@@ -145,7 +145,11 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     font-weight: 800;
 }
 
-.font-size-large1 {
+.fs-12 {
+    font-size: 1.2rem;
+}
+
+.fs-11, .font-size-large1 {
     font-size: 1.1rem;
 }
 
@@ -696,4 +700,34 @@ i.bi.bi-trash {
     background-color: var(--common-color-main-light);
     color: white;
     border-radius: 14px;
+}
+
+.dx-list-group-header {
+    font-size: 1.1rem;
+    font-weight: 400;
+    padding: 6px 16px;
+    border-top: none;
+    border-bottom: solid 1px white;
+    background: #E7EDF5;
+    color: #333;
+}
+
+.dx-list-group-header::before {
+    content: none;
+}
+
+.paid-label {
+    background-color: #EAFCDD;
+    color: #0E4818;
+}
+
+.unpaid-label {
+    background-color: #FEEDD5;
+    color: #682F0B;
+}
+
+.paid-label, .unpaid-label {
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
 }

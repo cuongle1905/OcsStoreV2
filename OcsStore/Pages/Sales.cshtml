@@ -22,7 +22,12 @@
 </div>
 <div id="top-section" class="ms-auto me-auto" style="width: 100%;">
 </div>
-@(
+
+<div id="main-list">
+</div>
+
+
+@* @(
 Html.DevExtreme().DataGrid<BillView>()
     .ID("main-grid")
     .DataSource(d => d.Mvc().Controller("Sales").LoadAction("GetBills").LoadMethod("POST").LoadParams(new { CustomerIds = new JS("function() { return customerIds; }"), PaymentStatuses = new JS("function() { return selectedPaymentStatuses; }"), FromDate = new JS("function() { return dateRangeBox.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeBox.toDate.toISOString(); }") }).Key("Id"))
@@ -59,13 +64,13 @@ Html.DevExtreme().DataGrid<BillView>()
         })
     )
     .RepaintChangesOnly(false)
-)
+) *@
 
 <script>
     pageTitle = "Bán hàng"
     cellLinkUrl = 'bill?sourceUrl=sales';
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
-    var mainGrid;
+    var mainList;
     var canManageSales = @(canManageSales);
     var dateRangeBox = defaultDateRange;
     const paymentStatuses = [{ Id: 1, Name: 'Đã thanh toán' }, { Id: 2, Name: 'Chưa thanh toán' }];
@@ -78,7 +83,6 @@ Html.DevExtreme().DataGrid<BillView>()
     var selectedPaymentStatuses = "";
 
     $(function () {
-        mainGrid = $("#main-grid").dxDataGrid("instance");
 
         if (canManageSales) {
             $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
@@ -94,18 +98,84 @@ Html.DevExtreme().DataGrid<BillView>()
 
         $("#page-header").children(0).append($("#data-filter"));
 
+        setupList();
         updateContentHeights();
     });
+
+    function setupList() {
+        const store = DevExpress.data.AspNet.createStore({
+            key: 'Id',
+            loadUrl: '@Url.Action("GetBills", "Sales")',
+            loadMethod: 'POST',
+            loadParams: { // Truyền function để DevExtreme tự gọi lại mỗi khi load dữ liệu
+                customerIds: () => customerIds,
+                paymentStatuses: () => selectedPaymentStatuses,
+                fromDate: () => dateRangeBox.fromDate.toISOString(),
+                toDate: () => dateRangeBox.toDate.toISOString()
+            }
+        });
+
+        const listData = new DevExpress.data.DataSource({
+            store, group: 'Date',
+            // paginate: true, pageSize: 1,
+            // sort: 'Date', filter: ['UnitPrice', '>', 15],
+        });
+
+        const numberFormatter = new Intl.NumberFormat('en-US', {
+            maximumFractionDigits: 0
+        });
+
+        // const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+        mainList = $('#main-list').dxList({
+            dataSource: listData, height: 600, grouped: true, collapsibleGroups: true, pageLoadMode: 'scrollBottom', group: 'Date',
+            // selectionMode: 'multiple', showSelectionControls: false,
+            itemTemplate(data) {
+                const link = `${cellLinkUrl}&id=${data.Id}`;
+                return $(`<div>
+                    <a href='${link}' class='text-link'>
+                        <div class='d-flex'>
+                            <div class='fs-12 fw-800'>${data.CustomerName}</div>
+                            <div class='fs-12 fw-800 ms-auto'>${numberFormatter.format(data.TotalValue)}<span class='ms-1 text-decoration-underline'>đ</span></div>
+                        </div>
+                    </a>
+                    <div class='d-flex mt-2'>
+                        <a href='${link}' class='text-link'>
+                            <div>
+                                <div>${data.Desc}</div>
+                                <div class='mt-2'>#${data.Id} • ${data.Time}</div>
+                            </div>
+                        </a>
+                        <div class='ms-auto text-end'>
+                            <div class='pb-1'>VAT: ${data.VatPercent}%</div>
+                            <a href='#' onClick='updatePayment(${data.Id}, ${!data.Paid}, "${data.CustomerName}");'>
+                                <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
+                            </a>
+                        </div>
+                    </div>
+                </div>`);
+            },
+            groupTemplate(data) {
+                console.log("groupTemplate", data);
+                return $(`<div class='list-group'>${ddMMyyyyFrom(data.key)}</div>`);
+            },
+            onSelectionChanged() {
+                let keys = listWidget.option('selectedItemKeys');
+                if (keys.length > 0)
+                    location.href = cellLinkUrl + "?id=" + keys[0];
+            },
+        }).dxList("instance");
+    }
 
     function onFiltersChanged(e) {
         customerIds = filters.items[0].selectedValues.join(",");
         selectedPaymentStatuses = filters.items[1].selectedValues.join(",");
-        mainGrid.refresh();
+        mainList.reload();
     }
 
     function onDateRangeChanged() {
         console.log("onDateRangeChanged");
-        mainGrid.refresh();
+        mainList.reload();
     }
 
     function dateTimeCellTemplate(container, options) {
@@ -159,7 +229,7 @@ Html.DevExtreme().DataGrid<BillView>()
                                     data: { billId: billId, vatPercent: newValue },
                                     success: function (result) {
                                         // reloadData();
-                                        mainGrid.refresh();
+                                        mainList.reload();
                                     },
                                     error: function (xhr, status, error) {
                                         console.log("xhr", xhr, "status", status, "error", error);
@@ -176,33 +246,25 @@ Html.DevExtreme().DataGrid<BillView>()
         }
     }
 
-    function onCellClick(e) {
-        console.log("onCellClick", e);
-        if (e.rowType === "data") {
-            if (e.column.dataField === "Paid") {
-                const rowIndex = e.rowIndex;
-                const billId = e.row.data.Id;
-                const paid = !e.row.data.Paid;
-                const action = (paid ? "" : " hủy");
+    function updatePayment(billId, paid, customerName) {
+        console.log("updatePayment");
+        const action = (paid ? "" : " hủy");
 
-                DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn${action} thanh toán đơn hàng #${billId} ${e.row.data.CustomerName}?</i>`, "Xác nhận").then(function(dialogResult) {
-                    if (dialogResult) {
-                        $.ajax({
-                            url: '@Url.Action("UpdatePaid", "Sales")',
-                            method: "POST",
-                            data: { Id: billId, paid: paid },
-                            success: function (result) {
-                                // reloadData();
-                                $("#main-grid").dxDataGrid("instance").cellValue(rowIndex, "Paid", paid);
-                            },
-                            error: function (xhr, status, error) {
-                                console.log("xhr", xhr, "status", status, "error", error);
-                                DevExpress.ui.dialog.alert("Có lỗi xảy ra. Vui lòng thử lại sau.", "Cảnh báo");
-                            }
-                        });
+        DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn${action} thanh toán đơn hàng #${billId} ${customerName}?</i>`, "Xác nhận").then(function(dialogResult) {
+            if (dialogResult) {
+                $.ajax({
+                    url: '@Url.Action("UpdatePaid", "Sales")',
+                    method: "POST",
+                    data: { Id: billId, paid: paid },
+                    success: function (result) {
+                        reloadListKeepScroll(mainList);
+                    },
+                    error: function (xhr, status, error) {
+                        console.log("xhr", xhr, "status", status, "error", error);
+                        DevExpress.ui.dialog.alert("Có lỗi xảy ra. Vui lòng thử lại sau.", "Cảnh báo");
                     }
                 });
             }
-        }
+        });
     }
 </script>

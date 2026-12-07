@@ -423,7 +423,8 @@
 }
 
 .dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item.dx-state-focused {
-    background-color: var(--common-color-main-light);
+    color: #333;
+    background-color: transparent; /*var(--common-color-main-light);*/
 }
 
 .dx-selectbox.hide-editor-selectbox {
