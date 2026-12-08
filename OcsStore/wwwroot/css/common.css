@@ -765,3 +765,7 @@ i.bi.bi-trash {
 .data-filter {
     padding: 0 12px 12px;
 }
+
+.dx-list .dx-empty-message, .dx-list-item-content {
+    padding: 10px 16px;
+}
