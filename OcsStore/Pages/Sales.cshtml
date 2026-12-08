@@ -16,11 +16,19 @@
 <script>
     dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
 </script>
-<div id="data-filter" class="d-flex gap-3 mt-3">
+<div id="data-filter" class="data-filter d-flex gap-3">
     <div id="date-range-button" class="date-range-button"></div>
     <div id="filter-button"></div>
 </div>
-<div id="top-section" class="ms-auto me-auto" style="width: 100%;">
+<div class="summary-section">
+    <div class="summary-item">
+        <div class="summary-item-title">Tổng khối lượng</div>
+        <div id="total-quantity" class="summary-item-value">180 kg</div>
+    </div>
+    <div class="summary-item">
+        <div class="summary-item-title">Tổng thành tiền</div>
+        <div id="total-value" class="summary-item-value">20.220.000 đ</div>
+    </div>
 </div>
 
 <div id="main-list">
@@ -81,6 +89,8 @@ Html.DevExtreme().DataGrid<BillView>()
     var filterBox;
     var customerIds = "";
     var selectedPaymentStatuses = "";
+    var selectedBillId;
+    const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
     $(function () {
 
@@ -97,6 +107,7 @@ Html.DevExtreme().DataGrid<BillView>()
         filterBox = $("#filter-button").filterBox();
 
         $("#page-header").children(0).append($("#data-filter"));
+        $("#page-header").children(0).append($(".summary-section"));
 
         setupList();
         updateContentHeights();
@@ -112,17 +123,17 @@ Html.DevExtreme().DataGrid<BillView>()
                 paymentStatuses: () => selectedPaymentStatuses,
                 fromDate: () => dateRangeBox.fromDate.toISOString(),
                 toDate: () => dateRangeBox.toDate.toISOString()
+            },
+            onLoaded: function (result) {
+                console.log("onLoaded", result);
+                updateTotal(result);
             }
         });
 
         const listData = new DevExpress.data.DataSource({
-            store, group: 'Date',
+            store, group: { selector: 'Date', desc: true }, sort: { selector: "Time", desc: true }
             // paginate: true, pageSize: 1,
             // sort: 'Date', filter: ['UnitPrice', '>', 15],
-        });
-
-        const numberFormatter = new Intl.NumberFormat('en-US', {
-            maximumFractionDigits: 0
         });
 
         // const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -131,6 +142,7 @@ Html.DevExtreme().DataGrid<BillView>()
             dataSource: listData, height: 600, grouped: true, collapsibleGroups: true, pageLoadMode: 'scrollBottom', group: 'Date',
             // selectionMode: 'multiple', showSelectionControls: false,
             itemTemplate(data) {
+                // console.log("dxList itemTemplate", data);
                 const link = `${cellLinkUrl}&id=${data.Id}`;
                 return $(`<div>
                     <a href='${link}' class='text-link'>
@@ -147,7 +159,9 @@ Html.DevExtreme().DataGrid<BillView>()
                             </div>
                         </a>
                         <div class='ms-auto text-end'>
-                            <div class='pb-1'>VAT: ${data.VatPercent}%</div>
+                            <a href="#" class='text-link' onClick='editVAT(${data.Id})'>
+                                <div class='pb-1'>VAT: ${data.VatPercent}%</div>
+                            </a>
                             <a href='#' onClick='updatePayment(${data.Id}, ${!data.Paid}, "${data.CustomerName}");'>
                                 <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
                             </a>
@@ -156,7 +170,7 @@ Html.DevExtreme().DataGrid<BillView>()
                 </div>`);
             },
             groupTemplate(data) {
-                console.log("groupTemplate", data);
+                // console.log("groupTemplate", data);
                 return $(`<div class='list-group'>${ddMMyyyyFrom(data.key)}</div>`);
             },
             onSelectionChanged() {
@@ -165,6 +179,19 @@ Html.DevExtreme().DataGrid<BillView>()
                     location.href = cellLinkUrl + "?id=" + keys[0];
             },
         }).dxList("instance");
+    }
+
+    function updateTotal(items) {
+        let summaryItems = $(".summary-item-value");
+        let totalQuantity = getDataSum(items, "TotalQtyPerBu", true);
+        $(summaryItems[0]).text(`${numberFormatter.format(totalQuantity)} kg`);
+
+        let totalValue = getDataSum(items, "TotalValue", true);
+        $(summaryItems[1]).text(`${numberFormatter.format(totalValue)} đ`);
+    }
+
+    function reloadList() {
+        reloadListKeepScroll(mainList);
     }
 
     function onFiltersChanged(e) {
@@ -218,32 +245,40 @@ Html.DevExtreme().DataGrid<BillView>()
                     }
 
                     console.log("onEditorPreparing", e);
-
-                    if (newValue != previousValue) {
-                        const billId = e.row.data.Id;
-                        DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn thay đổi VAT thành ${newValue}% cho đơn hàng #${billId}?</i>`, "Xác nhận").then(function(dialogResult) {
-                            if (dialogResult) {
-                                $.ajax({
-                                    url: '@Url.Action("UpdateVatPercent", "Sales")',
-                                    method: "POST",
-                                    data: { billId: billId, vatPercent: newValue },
-                                    success: function (result) {
-                                        // reloadData();
-                                        mainList.reload();
-                                    },
-                                    error: function (xhr, status, error) {
-                                        console.log("xhr", xhr, "status", status, "error", error);
-                                        DevExpress.ui.dialog.alert("Có lỗi xảy ra. Vui lòng thử lại sau.", "Cảnh báo");
-                                    }
-                                });
-                            } else {
-                                mainGrid.cellValue(rowIndex, "VatPercent", previousValue);
-                            }
-                        });
-                    }
                 };
             }
         }
+    }
+
+    function editVAT(billId) {
+        selectedBillId = billId;
+        var data = getListItemData(mainList, billId);
+        console.log("editVAT", data);
+        showInputNumberPopup({ title: `VAT hóa đơn #${billId}`, value: data.VatPercent, suffix: "%", onValueChanged: onVATChanged });
+    }
+
+    function onVATChanged(newValue, oldValue) {
+        console.log("onVATChanged", newValue);
+        DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn thay đổi VAT thành ${newValue}% cho đơn hàng #${selectedBillId}?</i>`, "Xác nhận").then(function (dialogResult) {
+            if (dialogResult) {
+                $.ajax({
+                    url: '@Url.Action("UpdateVatPercent", "Sales")',
+                    method: "POST",
+                    data: { billId: selectedBillId, vatPercent: newValue },
+                    success: function (result) {
+                        // reloadData();
+                        mainList.reload();
+                    },
+                    error: function (xhr, status, error) {
+                        console.log("xhr", xhr, "status", status, "error", error);
+                        DevExpress.ui.dialog.alert("Có lỗi xảy ra. Vui lòng thử lại sau.", "Cảnh báo");
+                    }
+                });
+            } else {
+                reloadList();
+            }
+        });
+        return true;
     }
 
     function updatePayment(billId, paid, customerName) {
@@ -257,7 +292,7 @@ Html.DevExtreme().DataGrid<BillView>()
                     method: "POST",
                     data: { Id: billId, paid: paid },
                     success: function (result) {
-                        reloadListKeepScroll(mainList);
+                        reloadList();
                     },
                     error: function (xhr, status, error) {
                         console.log("xhr", xhr, "status", status, "error", error);

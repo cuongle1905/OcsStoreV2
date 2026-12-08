@@ -307,6 +307,52 @@ function showInputDateNumberPopup(e) {
     editDateNumberPopup.show();
 }
 
+var inputNumberPopup;
+var inputNumberPopupBox;
+var inputNumberPopupOldValue;
+function showInputNumberPopup(e) {
+    let popupContainer = $("#input-number-popup");
+    if (popupContainer.length == 0) {
+        popupContainer = $(`<div id="input-number-popup" />`)
+        $("body").append(popupContainer);
+    }
+
+    inputNumberPopupOldValue = e.value;
+
+    inputNumberPopup = $("#input-number-popup").dxPopup({
+        width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title,
+        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 100 } },
+        contentTemplate: function () {
+            const container = $("<div />");
+            inputNumberPopupBox = appendNumberBox({ container: container, value: e.value, suffix: e.suffix, width: "200px", height: "30px", id: "input-number-popup-box" });
+            return container;
+        },
+        toolbarItems: [{
+            widget: "dxButton", toolbar: "bottom", location: "center",
+            options: {
+                width: "92px", height: "auto", text: "Bỏ qua", type: "default", stylingMode: "outlined",
+                onClick: function () {
+                    inputNumberPopup.hide();
+                    $("#input-number-popup").html("");
+                }
+            }
+        }, {
+            widget: "dxButton", toolbar: "bottom", location: "center",
+            options: {
+                width: "92px", id: "input-popup-date-number-save-button", height: "auto", text: "Lưu", type: "default", stylingMode: "contained", onClick: function () {
+                    let value = inputNumberPopupBox.option("value");
+                    if (value != inputNumberPopupOldValue && e.onValueChanged(value, inputNumberPopupOldValue)) {
+                        inputNumberPopup.hide();
+                        $("#input-number-popup").html("");
+                    }
+                }
+            }
+        }]
+    }).dxPopup("instance");
+
+    inputNumberPopup.show();
+}
+
 function appendButton(e) {
     console.log("appendButton", e);
     const div = appendControlDiv(e);
@@ -982,13 +1028,8 @@ function appendNumberBox(e) {
     normalizeNumberFormatParam(e);
     const div = appendControlDiv(e);
     div.dxNumberBox({
-        width: e.width,
-        height: e.height ?? "24px",
-        format: e.format,
-        min: e.min,
-        max: e.max,
-        showSpinButtons: false,
-        elementAttr: { "class": "align-right-numberbox" },
+        width: e.width, height: (e.height ?? "24px"), format: e.format, min: e.min, max: e.max, value: e.value,
+        showSpinButtons: false, elementAttr: { "class": "align-right-numberbox" },
         inputAttr: { "class": e.suffix != undefined ? "has-suffix" : "" },
         onFocusIn: onNumberBoxFocusIn,
         onValueChanged: e.onValueChanged

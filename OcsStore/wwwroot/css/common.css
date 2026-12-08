@@ -17,6 +17,7 @@
     --common-color-main-light: #007EE2;
     --common-color-bg: white; /*#f2f4f6;*/
     --common-color-text-highlight: var(--blue);
+    --bg-color-header: #DCEBFE;
     --bs-body-bg: var(--common-color-bg) !important;
     font-family: var(--bs-font-sans-serif);
     font-feature-settings: 'liga' 1, 'calt' 1; /* fix for Chrome */
@@ -692,33 +693,33 @@ i.bi.bi-trash {
 
 .filter-field-selected-count {
     display: inline-block;
-    min-width: 28px;
+    min-width: 30px;
     margin-left: 1rem;
     padding: 3px 6px;
     text-align: center;
     vertical-align: central;
-    background-color: var(--common-color-main-light);
+    background-color: var(--green);
     color: white;
     border-radius: 14px;
 }
 
 .dx-list-group-header {
     font-size: 1.1rem;
-    font-weight: 400;
+    font-weight: 800;
     padding: 6px 16px;
     border-top: none;
     border-bottom: solid 1px white;
-    background: #E7EDF5;
+    background: var(--bg-color-header);
     color: #333;
 }
 
 .dx-list-group-header::before {
-    content: none;
+    border-style: none;
 }
 
 .paid-label {
     background-color: #EAFCDD;
-    color: #0E4818;
+    color: #346E49;
 }
 
 .unpaid-label {
@@ -730,4 +731,37 @@ i.bi.bi-trash {
     font-weight: 500;
     padding: 4px 8px;
     border-radius: 6px;
+}
+
+.dx-popup-normal .dx-toolbar-label {
+    font-weight: 800;
+}
+
+.summary-section {
+    display: flex;
+    background-color: var(--bg-color-header);
+    gap: 0;
+    padding: 12px 20px;
+}
+
+.summary-item {
+    flex: 1 1 0;
+}
+
+.summary-item:not(:first-child) {
+    border-left: solid 1px #aaa;
+    padding-left: 20px;
+}
+
+.summary-item-title {
+    color: #666;
+}
+
+.summary-item-value {
+    font-weight: 800;
+    font-size: 1.4rem;
+}
+
+.data-filter {
+    padding: 0 12px 12px;
 }

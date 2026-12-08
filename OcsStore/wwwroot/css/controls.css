@@ -65,7 +65,7 @@
 }
 
 .dx-button-has-text .dx-button-content {
-    padding: 0.4rem 1rem;
+    padding: 0.6rem 1rem;
 }
 
 .dx-popup-content {
@@ -349,10 +349,7 @@
     border-bottom: none;
 }
 .dx-popup-title.dx-toolbar {
-    padding: 8px 8px 6px 8px;
-}
-.dx-popup-content {
-    padding: 6px 12px;
+    padding: 8px 20px 0px;
 }
 .dx-popup-bottom.dx-toolbar {
     padding: 6px 8px 16px 8px;
@@ -439,4 +436,8 @@
     content: "\e063";
     font-family: "lucide";
     transform: scale(0.8);
+}
+
+.dx-list {
+    font-weight: 600;
 }

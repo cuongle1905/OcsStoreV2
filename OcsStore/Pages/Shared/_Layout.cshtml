@@ -121,7 +121,7 @@
         const True = true;
         const False = false;
         const isAdmin = @(isAdmin);
-        const defaultDateRange = { fromDate: (new Date()).addDays(-40), toDate: (new Date()).firstDateOfMonth().endDateOfMonth() };
+        const defaultDateRange = { fromDate: (new Date()).firstDateOfMonth(), toDate: (new Date()).firstDateOfMonth().endDateOfMonth() };
         var isShowingUserMenu = false;
         var isShowingMobileMenu = false;
         var pageTitle = "";
@@ -284,8 +284,8 @@
     @if (hasToken)
     {
         <div id="page-header" style="height: 50px">
-            <div class="mobile-content" style="padding: 12px;">
-                <div class="d-flex align-items-center">
+            <div class="mobile-content" style="padding-top: 12px; padding-bottom: 12px;">
+                <div class="d-flex align-items-center" style="padding: 0 12px 12px">
                     <a id="go-back" class="back-arrow" href="#"><i class="bi bi-arrow-left-short"></i></a>
                     <div id="page-title" class="flex-fill">
                         UNI COFFEE
@@ -367,7 +367,7 @@
             $("#page-header").css("height", `${headerHeight}px`);
             $("#main-content").css("top", `${headerHeight + 40}px`);
 
-            let listHeight = $("#main-content")[0].offsetHeight - 20;
+            let listHeight = $("#main-content")[0].offsetHeight - 10;
             console.log("listHeight", listHeight);
             // $("#main-list").css("height", `${listHeight}px`);
             mainList.option("height", listHeight);
@@ -726,6 +726,52 @@
                 listInstance.scrollTo(savedScrollTop);
             }, 10);
         });
+    }
+    
+    function getListItemData(list, id) {
+        const grouped = list.option("grouped");
+        if (grouped) {
+            const groups = list.option("items"); // or listInstance.getDataSource().items()
+            for (var group of groups) {
+                console.log("group", group);
+                const itemData = group.items.find(item => item.Id === id);
+                if (itemData != undefined)
+                    return itemData;
+            }
+        } else {
+            const items = list.option("items"); // or listInstance.getDataSource().items()
+            console.log("getListItemData", items);
+            const itemData = items.find(item => item.Id === id);
+            return itemData;
+        }
+    }
+
+    function getListSum(list, field) {
+        var total = 0;
+        const grouped = list.option("grouped");
+        if (grouped) {
+            const groups = list.option("items"); // or listInstance.getDataSource().items()
+            for (var group of groups) {
+                total += group.items.reduce((sum, item) => sum + item[field], 0);
+            }
+        } else {
+            const items = list.option("items"); // or listInstance.getDataSource().items()
+            console.log("getListItemData", items);
+            total = items.reduce((sum, item) => sum + item[field], 0);
+        }
+        return total;
+    }
+    
+    function getDataSum(items, field, grouped) {
+        var total = 0;
+        if (grouped) {
+            for (var group of items) {
+                total += group.items.reduce((sum, item) => sum + item[field], 0);
+            }
+        } else {
+            total = items.reduce((sum, item) => sum + item[field], 0);
+        }
+        return total;
     }
 </script>
 </body>
