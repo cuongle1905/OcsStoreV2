@@ -85,17 +85,17 @@ Html.DevExtreme().DataGrid<BillView>()
     var canManageSales = @(canManageSales);
     var dateRangeBox = defaultDateRange;
     const paymentStatuses = [{ Id: 1, Name: 'Đã thanh toán' }, { Id: 2, Name: 'Chưa thanh toán' }];
-    filters = {
-        items: [{ name: "customers", title: "Khách hàng", values: customers, searchEnabled: true, selectedValues: [] }, { name: "paymentStatus", title: "Thanh toán", values: paymentStatuses, selectedValues: [] }],
-        onSelectedValuesChanged: onFiltersChanged
-    };
+
     var filterBox;
-    var customerIds = "";
-    var selectedPaymentStatuses = "";
     var selectedBillId;
     const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
     $(function () {
+        dataViewConfig = {
+            Name: "Bills", FromDate: new Date(), ToDate: new Date(),
+            filters: [{ Name: "customers", Title: "Khách hàng", Values: customers, SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: paymentStatuses, SelectedValues: [] }],
+            onSelectedValuesChanged: onFiltersChanged
+        };
 
         if (canManageSales) {
             $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
@@ -117,79 +117,43 @@ Html.DevExtreme().DataGrid<BillView>()
     });
 
     function setupList() {
-        const store = DevExpress.data.AspNet.createStore({
-            key: 'Id',
-            loadUrl: '@Url.Action("GetBills", "Sales")',
-            loadMethod: 'POST',
-            loadParams: { // Truyền function để DevExtreme tự gọi lại mỗi khi load dữ liệu
-                customerIds: () => customerIds,
-                paymentStatuses: () => selectedPaymentStatuses,
-                fromDate: () => dateRangeBox.fromDate.toISOString(),
-                toDate: () => dateRangeBox.toDate.toISOString()
-            },
-            onLoaded: function (result) {
-                console.log("onLoaded", result);
-                updateTotal(result);
-            }
-        });
-
-        const listData = new DevExpress.data.DataSource({
-            store, group: { selector: 'Date', desc: true }, sort: { selector: "Time", desc: true }
-            // paginate: true, pageSize: 1,
-            // sort: 'Date', filter: ['UnitPrice', '>', 15],
-        });
-
-        // const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
-
-        mainList = $('#main-list').dxList({
-            dataSource: listData, height: 600, grouped: true, collapsibleGroups: true, pageLoadMode: 'scrollBottom', group: 'Date',
-            // selectionMode: 'multiple', showSelectionControls: false,
-            itemTemplate(data) {
-                // console.log("dxList itemTemplate", data);
+        setupCommonList({
+            itemTemplate: function (data) {
                 const link = `${cellLinkUrl}&id=${data.Id}`;
                 return $(`<div>
-                    <a href='${link}' class='text-link'>
-                        <div class='d-flex'>
-                            <div class='fs-12 fw-800'>${data.CustomerName}</div>
-                            <div class='fs-12 fw-800 ms-auto'>${numberFormatter.format(data.TotalValue)}<span class='ms-1 text-decoration-underline'>đ</span></div>
-                        </div>
-                    </a>
-                    <div class='d-flex mt-2'>
                         <a href='${link}' class='text-link'>
-                            <div>
-                                <div>${data.Desc}</div>
-                                <div class='mt-2'>#${data.Id} • ${data.Time}</div>
+                            <div class='d-flex'>
+                                <div class='fs-12 fw-800'>${data.CustomerName}</div>
+                                <div class='fs-12 fw-800 ms-auto'>${numberFormatter.format(data.TotalValue)}<span class='ms-1 text-decoration-underline'>đ</span></div>
                             </div>
                         </a>
-                        <div class='ms-auto text-end'>
-                            <a href="#" class='text-link' onClick='editVAT(${data.Id})'>
-                                <div class='pb-1'>VAT: ${data.VatPercent}%</div>
+                        <div class='d-flex mt-2'>
+                            <a href='${link}' class='text-link'>
+                                <div>
+                                    <div>${data.Desc}</div>
+                                    <div class='mt-2'>#${data.Id} • ${data.Time}</div>
+                                </div>
                             </a>
-                            <a href='#' onClick='updatePayment(${data.Id}, ${!data.Paid}, "${data.CustomerName}");'>
-                                <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
-                            </a>
+                            <div class='ms-auto text-end'>
+                                <a href="#" class='text-link' onClick='editVAT(${data.Id})'>
+                                    <div class='pb-1'>VAT: ${data.VatPercent}%</div>
+                                </a>
+                                <a href='#' onClick='updatePayment(${data.Id}, ${!data.Paid}, "${data.CustomerName}");'>
+                                    <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
+                                </a>
+                            </div>
                         </div>
-                    </div>
-                </div>`);
-            },
-            groupTemplate(data) {
-                // console.log("groupTemplate", data);
-                return $(`<div class='list-group'>${ddMMyyyyFrom(data.key)}</div>`);
-            },
-            onSelectionChanged() {
-                let keys = listWidget.option('selectedItemKeys');
-                if (keys.length > 0)
-                    location.href = cellLinkUrl + "?id=" + keys[0];
-            },
-        }).dxList("instance");
+                    </div>`);
+            }
+        });
     }
 
     function updateTotal(items) {
         let summaryItems = $(".summary-item-value");
-        let totalQuantity = getDataSum(items, "TotalQtyPerBu", true);
+        let totalQuantity = getDataSum(items, "TotalQtyPerBu");
         $(summaryItems[0]).text(`${numberFormatter.format(totalQuantity)} kg`);
 
-        let totalValue = getDataSum(items, "TotalValue", true);
+        let totalValue = getDataSum(items, "TotalValue");
         $(summaryItems[1]).text(`${numberFormatter.format(totalValue)} đ`);
     }
 
@@ -198,8 +162,6 @@ Html.DevExtreme().DataGrid<BillView>()
     }
 
     function onFiltersChanged(e) {
-        customerIds = filters.items[0].selectedValues.join(",");
-        selectedPaymentStatuses = filters.items[1].selectedValues.join(",");
         mainList.reload();
     }
 
@@ -269,8 +231,7 @@ Html.DevExtreme().DataGrid<BillView>()
                     method: "POST",
                     data: { billId: selectedBillId, vatPercent: newValue },
                     success: function (result) {
-                        // reloadData();
-                        mainList.reload();
+                        reloadList();
                     },
                     error: function (xhr, status, error) {
                         console.log("xhr", xhr, "status", status, "error", error);

@@ -121,5 +121,32 @@ namespace OcsStore.Controllers
             }
             return Ok();
         }
+
+        [HttpPost]
+        public IActionResult GetDataView([FromBody]DataViewPayload payload)
+        {
+            var data = _context.BillViews;
+            var result = DataSourceLoader.Load(data, payload.LoadOptions);
+            if (payload.Config.Name == "Bills")
+                return GetBills(payload);
+
+            return Ok();
+        }
+
+        private IActionResult GetBills(DataViewPayload payload)
+        {
+            var customerIdNumbers = payload.Config.Filters[0].SelectedValues;
+            var paymentStatusNumbers = payload.Config.Filters[1].SelectedValues;
+            bool getAllPaymentStatuses = paymentStatusNumbers.Length != 1;
+            bool isPaid = false;
+            if (!getAllPaymentStatuses)
+                isPaid = paymentStatusNumbers[0] == 1;
+
+            var fromDate = Common.GetLocalDateWithoutTime(payload.Config.FromDate); // Remove hour, minute...
+            var toDate = Common.GetLocalDateWithoutTime(payload.Config.ToDate); // Remove hour, minute...
+            var data = _context.BillViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerIdNumbers.Length == 0 || customerIdNumbers.Contains(i.Customer)) && (getAllPaymentStatuses || i.Paid == isPaid));
+            var result = DataSourceLoader.Load(data, payload.LoadOptions);
+            return Ok(result);
+        }
     }
 }

@@ -132,7 +132,11 @@
         goBackAfterSaving = false;
         var selectedDateValue = @Html.Raw(selectedDate);
         var selectedDate = (selectedDateValue > 100000 ? new Date(selectedDateValue) : new Date());
-        var filters;
+        var dataViewConfig = {
+            Name: "", FromDate: new Date(), ToDate: new Date(),
+            filters: [{ Name: "customers", Title: "Khách hàng", Values: customers, SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: paymentStatuses, SelectedValues: [] }],
+            onSelectedValuesChanged: function () { }
+        };
         
         function menuContainerOnClick() {
             console.log("menuContainerOnClick");
@@ -451,26 +455,26 @@
         //     buttons: [{ name: "search", location: "before", options: { icon: "search", stylingMode: "text" } }] });
 
         let divFilterContent = $("#filter-panel-content");
-        for (var i = 0; i < filters.items.length; i++) {
-            let filter = filters.items[i];
-            let divFieldTitle = $(`<div id="filter-field-title-${i}" class="filter-field-title">${filter.title}<span class="filter-field-selected-count">${filter.selectedValues.length}</span></div>`).appendTo(divFilterContent);
+        for (var i = 0; i < dataViewConfig.filters.length; i++) {
+            let filter = dataViewConfig.filters[i];
+            let divFieldTitle = $(`<div id="filter-field-title-${i}" class="filter-field-title">${filter.Title}<span class="filter-field-selected-count">${filter.SelectedValues.length}</span></div>`).appendTo(divFilterContent);
 
             let divList = $(`<div id="filter-field-list-${i}" class="filter-field-list"></div>`).appendTo(divFilterContent);
             let listConfigs = {
                 dataSource: new DevExpress.data.DataSource({
                     store: new DevExpress.data.ArrayStore({
                         key: 'Id',
-                        data: filter.values,
+                        data: filter.Values,
                     }),
                 }),
-                searchEnabled: filter.searchEnabled ?? false,
+                searchEnabled: filter.SearchEnabled ?? false,
                 searchExpr: 'Name',
                 displayExpr: 'Name',
                 showSelectionControls: true,
                 selectAllText: "Tất cả",
                 selectionMode: 'all',
                 selectByClick: true,
-                selectedItemKeys: filter.selectedValues,
+                selectedItemKeys: filter.SelectedValues,
                 onSelectionChanged() {
                     // $('#selectedItemKeys').text(listWidget.option('selectedItemKeys').join(', '));
                     let count = divList.dxList("instance").option("selectedItemKeys").length;
@@ -478,13 +482,13 @@
                 }
             }
 
-            if (filter.values.length >= 5) {
+            if (filter.Values.length >= 5) {
                 listConfigs.height = 300;
             }
 
             const listWidget = divList.dxList(listConfigs).dxList('instance');
 
-            divList.find(".dx-placeholder").attr("data-dx_placeholder", "Tìm " + filter.title.toLowerCase());
+            divList.find(".dx-placeholder").attr("data-dx_placeholder", "Tìm " + filter.Title.toLowerCase());
         }
         
         divFilterContent.find("dx-list-search").css("height", "30px");
@@ -603,31 +607,31 @@
     }
 
     function resetFilter() {
-        for (var i = 0; i < filters.items.length; i++) {
+        for (var i = 0; i < dataViewConfig.filters.length; i++) {
             let list = $(`#filter-field-list-${i}`).dxList("instance");
             list.option("selectedItemKeys", []);
         }
     }
 
     function applyFilter() {
-        for (var i = 0; i < filters.items.length; i++) {
-            let filter = filters.items[i];
+        for (var i = 0; i < dataViewConfig.filters.length; i++) {
+            let filter = dataViewConfig.filters[i];
             let list = $(`#filter-field-list-${i}`).dxList("instance");
-            filter.selectedValues = list.option("selectedItemKeys");
-            console.log("filter.selectedValues", filter.selectedValues);
-            filters.items[i] = filter;
+            filter.SelectedValues = list.option("selectedItemKeys");
+            console.log("filter.SelectedValues", filter.SelectedValues);
+            dataViewConfig.filters[i] = filter;
         }
-        console.log("filters", filters);
+        console.log("filters", dataViewConfig.filters);
         updateFilterButton();
-        filters.onSelectedValuesChanged();
+        dataViewConfig.onSelectedValuesChanged();
         closeFilterPanel();
     }
 
     function updateFilterButton() {
         let filtersSelected = false;
-        for (var i = 0; i < filters.items.length; i++) {
-            let filter = filters.items[i];
-            if (filter.selectedValues.length > 0) {
+        for (var i = 0; i < dataViewConfig.filters.length; i++) {
+            let filter = dataViewConfig.filters[i];
+            if (filter.SelectedValues.length > 0) {
                 filtersSelected = true;
                 break;
             }
@@ -648,7 +652,9 @@
             button: button, fromDate: fromDate, toDate: toDate,
             setValues: function (from, to) {
                 this.fromDate = from;
+                dataViewConfig.FromDate = from.toISOString();
                 this.toDate = to;
+                dataViewConfig.ToDate = to.toISOString();
                 this.button.option("text", getDateRangeText(from, to));
 
                 let isDefaultRange = getDateRangeText(from, to) == getDateRangeText(defaultDateRange.fromDate, defaultDateRange.toDate);
@@ -762,9 +768,12 @@
         return total;
     }
     
-    function getDataSum(items, field, grouped) {
+    function getDataSum(items, field) {
+        if (items.length == 0)
+            return 0;
+            
         var total = 0;
-        if (grouped) {
+        if (items[0].items != undefined) {
             for (var group of items) {
                 total += group.items.reduce((sum, item) => sum + item[field], 0);
             }
@@ -772,6 +781,76 @@
             total = items.reduce((sum, item) => sum + item[field], 0);
         }
         return total;
+    }
+
+    function getDataViewConfig() {
+        let config = { Filters: dataViewConfig.filters, FromDate: dateRangeBox.fromDate.toISOString(), ToDate: dateRangeBox.toDate.toISOString() };
+        console.log("getDataViewConfig", config);
+        return config;
+    }
+
+    function setupCommonList(e) {
+        const store = DevExpress.data.AspNet.createStore({
+            key: 'Id',
+            loadUrl: '@Url.Action("GetDataView", "Data")',
+            loadMethod: 'POST',
+                // loadParams: { // Truyền function để DevExtreme tự gọi lại mỗi khi load dữ liệu
+                // customerIds: () => customerIds,
+                // paymentStatuses: () => selectedPaymentStatuses,
+                // fromDate: () => dateRangeBox.fromDate.toISOString(),
+                // toDate: () => dateRangeBox.toDate.toISOString()
+                // },
+            onBeforeSend: function (method, ajaxOptions) {
+                if (method === "load") {
+                    console.log("ajaxOptions.data", ajaxOptions.data);
+                    ajaxOptions.contentType = "application/json";
+
+                    let loadOptions = {};
+                    for (var key of Object.keys(ajaxOptions.data)) {
+                        loadOptions[key] = JSON.parse(ajaxOptions.data[key]);
+                    }
+
+                    console.log("loadOptions", loadOptions);
+
+                    // Merge DevExtreme's loadOptions (paging, sorting, filtering) with your complex object
+                    const payload = {
+                        loadOptions: loadOptions,
+                        config: dataViewConfig
+                    };
+                    console.log("payload", payload);
+                    ajaxOptions.data = JSON.stringify(payload);
+                    // ajaxOptions.data = JSON.stringify(getDataViewConfig());
+                    console.log("ajaxOptions.data", ajaxOptions.data);
+                }
+            },
+            onLoaded: function (result) {
+                console.log("onLoaded", result);
+                updateTotal(result);
+            }
+        });
+
+        const listData = new DevExpress.data.DataSource({
+            store, group: { selector: 'Date', desc: true }, sort: { selector: "Time", desc: true }
+            // paginate: true, pageSize: 1,
+            // sort: 'Date', filter: ['UnitPrice', '>', 15],
+        });
+
+        // const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+        mainList = $('#main-list').dxList({
+            dataSource: listData, height: 600, grouped: true, collapsibleGroups: true, pageLoadMode: 'scrollBottom', group: 'Date',
+            // selectionMode: 'multiple', showSelectionControls: false,
+            itemTemplate: e.itemTemplate,
+            groupTemplate: e.groupTemplate ?? function(data) {
+                // console.log("groupTemplate", data);
+                return $(`<div class='list-group'>${ddMMyyyyFrom(data.key)}</div>`);
+            },
+            onSelectionChanged() {
+                let keys = listWidget.option('selectedItemKeys');
+                if (keys.length > 0)
+                    location.href = cellLinkUrl + "?id=" + keys[0];
+            },
+        }).dxList("instance");
     }
 </script>
 </body>
