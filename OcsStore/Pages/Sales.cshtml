@@ -19,23 +19,7 @@
 <script>
     dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
 </script>
-<div id="data-filter" class="data-filter d-flex gap-3">
-    <div id="date-range-button" class="date-range-button"></div>
-    <div id="filter-button"></div>
-</div>
-<div class="summary-section">
-    <div class="summary-item">
-        <div class="summary-item-title">Tổng khối lượng</div>
-        <div id="total-quantity" class="summary-item-value">180 kg</div>
-    </div>
-    <div class="summary-item">
-        <div class="summary-item-title">Tổng thành tiền</div>
-        <div id="total-value" class="summary-item-value">20.220.000 đ</div>
-    </div>
-</div>
 
-<div id="main-list">
-</div>
 
 
 @* @(
@@ -81,16 +65,11 @@ Html.DevExtreme().DataGrid<BillView>()
     pageTitle = "Bán hàng"
     cellLinkUrl = 'bill?sourceUrl=sales';
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
-    var mainList;
     var canManageSales = @(canManageSales);
-    var dateRangeBox = defaultDateRange;
-    const paymentStatuses = [{ Id: 1, Name: 'Đã thanh toán' }, { Id: 2, Name: 'Chưa thanh toán' }];
-
-    var filterBox;
     var selectedBillId;
-    const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
     $(function () {
+        const paymentStatuses = [{ Id: 1, Name: 'Đã thanh toán' }, { Id: 2, Name: 'Chưa thanh toán' }];
         dataViewConfig = {
             Name: "Bills", FromDate: new Date(), ToDate: new Date(),
             filters: [{ Name: "customers", Title: "Khách hàng", Values: customers, SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: paymentStatuses, SelectedValues: [] }],
@@ -99,121 +78,47 @@ Html.DevExtreme().DataGrid<BillView>()
 
         if (canManageSales) {
             $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
-            appendTopAddButtonToGrid({ containerId: "page-title-add-button", text: "Tạo đơn", onClick: function() {
-                location.href = cellLinkUrl;
-            }});
+            appendTopAddButtonToGrid({
+                containerId: "page-title-add-button", text: "Tạo đơn", onClick: function () {
+                    location.href = cellLinkUrl;
+                }
+            });
         }
 
-        dateRangeBox = $("#date-range-button").dateRangeBox();
-        dateRangeBox.onValueChanged = onDateRangeChanged;
-
-        filterBox = $("#filter-button").filterBox();
-
-        $("#page-header").children(0).append($("#data-filter"));
-        $("#page-header").children(0).append($(".summary-section"));
-
-        setupList();
-        updateContentHeights();
-    });
-
-    function setupList() {
-        setupCommonList({
+        setupDataView({
+            summaryItems: [
+                { title: "Tổng khối lượng", field: "TotalQtyPerBu", unit: "kg" },
+                { title: "Tổng thành tiền", field: "TotalValue", unit: "đ" }
+            ],
             itemTemplate: function (data) {
                 const link = `${cellLinkUrl}&id=${data.Id}`;
                 return $(`<div>
-                        <a href='${link}' class='text-link'>
-                            <div class='d-flex'>
-                                <div class='fs-12 fw-800'>${data.CustomerName}</div>
-                                <div class='fs-12 fw-800 ms-auto'>${numberFormatter.format(data.TotalValue)}<span class='ms-1 text-decoration-underline'>đ</span></div>
-                            </div>
-                        </a>
-                        <div class='d-flex mt-2'>
                             <a href='${link}' class='text-link'>
-                                <div>
-                                    <div>${data.Desc}</div>
-                                    <div class='mt-2'>#${data.Id} • ${data.Time}</div>
+                                <div class='d-flex'>
+                                    <div class='fs-12 fw-800'>${data.CustomerName}</div>
+                                    <div class='fs-12 fw-800 ms-auto'>${numberFormatter.format(data.TotalValue)}<span class='ms-1 text-decoration-underline'>đ</span></div>
                                 </div>
                             </a>
-                            <div class='ms-auto text-end'>
-                                <a href="#" class='text-link' onClick='editVAT(${data.Id})'>
-                                    <div class='pb-1'>VAT: ${data.VatPercent}%</div>
+                            <div class='d-flex mt-2'>
+                                <a href='${link}' class='text-link'>
+                                    <div>
+                                        <div>${data.Desc}</div>
+                                        <div class='mt-2'>#${data.Id} • ${data.Time}</div>
+                                    </div>
                                 </a>
-                                <a href='#' onClick='updatePayment(${data.Id}, ${!data.Paid}, "${data.CustomerName}");'>
-                                    <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
-                                </a>
+                                <div class='ms-auto text-end'>
+                                    <a href="#" class='text-link' onClick='editVAT(${data.Id})'>
+                                        <div class='pb-1'>VAT: ${data.VatPercent}%</div>
+                                    </a>
+                                    <a href='#' onClick='updatePayment(${data.Id}, ${!data.Paid}, "${data.CustomerName}");'>
+                                        <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
+                                    </a>
+                                </div>
                             </div>
-                        </div>
-                    </div>`);
+                        </div>`);
             }
         });
-    }
-
-    function updateTotal(items) {
-        let summaryItems = $(".summary-item-value");
-        let totalQuantity = getDataSum(items, "TotalQtyPerBu");
-        $(summaryItems[0]).text(`${numberFormatter.format(totalQuantity)} kg`);
-
-        let totalValue = getDataSum(items, "TotalValue");
-        $(summaryItems[1]).text(`${numberFormatter.format(totalValue)} đ`);
-    }
-
-    function reloadList() {
-        reloadListKeepScroll(mainList);
-    }
-
-    function onFiltersChanged(e) {
-        mainList.reload();
-    }
-
-    function onDateRangeChanged() {
-        console.log("onDateRangeChanged");
-        mainList.reload();
-    }
-
-    function dateTimeCellTemplate(container, options) {
-        options.text = options.text + `<div class="italic" style="font-size:0.9rem;">${options.data.Time}</div>`;
-        linkCellTemplate(container, options);
-    }
-
-    function customerCellTemplate(container, options) {
-        options.text = options.data.CustomerName + `<div class="italic" style="font-size:0.9rem;">${options.data.Desc}</div>`;
-        linkCellTemplate(container, options);
-    }
-
-    function onEditorPreparing(e) {
-        if (e.parentType === "dataRow") {
-            // e.editorOptions.valueChangeEvent = "keyup";
-
-            if (e.dataField === "VatPercent") {
-                // Save the original onValueChanged handler (prevents breaking DataGrid save logic)
-                let originalOnValueChanged = e.editorOptions.onValueChanged;
-
-                // 3. Override the event
-                e.editorOptions.onClick = function(args) {
-                    console.log("onEditorPreparing onClick", e, args);
-                };
-
-                e.editorOptions.onValueChanged = function(args) {
-                    let newValue = args.value;
-                    let previousValue = args.previousValue;
-                    const rowIndex = e.row.rowIndex;
-
-                    // Trigger custom logic (e.g., calculating another column)
-                    // console.log("New value: ", newValue);
-
-                    // Update the DataGrid data using setValue
-                    e.setValue(newValue);
-
-                    // Call the original handler to complete the standard grid operation
-                    if (originalOnValueChanged) {
-                        originalOnValueChanged(args);
-                    }
-
-                    console.log("onEditorPreparing", e);
-                };
-            }
-        }
-    }
+    });
 
     function editVAT(billId) {
         selectedBillId = billId;
