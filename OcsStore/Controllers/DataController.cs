@@ -129,12 +129,17 @@ namespace OcsStore.Controllers
             var result = DataSourceLoader.Load(data, payload.LoadOptions);
             if (payload.Config.Name == "Bills")
                 return GetBills(payload);
+            if (payload.Config.Name == "ProductProcessings")
+                return GetProcessingViews(payload, 3);
 
             return Ok();
         }
 
         private IActionResult GetBills(DataViewPayload payload)
         {
+            var fromDate = Common.GetLocalDateWithoutTime(payload.Config.FromDate); // Remove hour, minute...
+            var toDate = Common.GetLocalDateWithoutTime(payload.Config.ToDate); // Remove hour, minute...
+
             var customerIdNumbers = payload.Config.Filters[0].SelectedValues;
             var paymentStatusNumbers = payload.Config.Filters[1].SelectedValues;
             bool getAllPaymentStatuses = paymentStatusNumbers.Length != 1;
@@ -142,9 +147,25 @@ namespace OcsStore.Controllers
             if (!getAllPaymentStatuses)
                 isPaid = paymentStatusNumbers[0] == 1;
 
+            var data = _context.BillViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerIdNumbers.Length == 0 || customerIdNumbers.Contains(i.Customer)) && (getAllPaymentStatuses || i.Paid == isPaid));
+            var result = DataSourceLoader.Load(data, payload.LoadOptions);
+            return Ok(result);
+        }
+
+        [HttpPost]
+        public IActionResult GetProcessingViews(DataViewPayload payload, sbyte itemGroup)
+        {
             var fromDate = Common.GetLocalDateWithoutTime(payload.Config.FromDate); // Remove hour, minute...
             var toDate = Common.GetLocalDateWithoutTime(payload.Config.ToDate); // Remove hour, minute...
-            var data = _context.BillViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerIdNumbers.Length == 0 || customerIdNumbers.Contains(i.Customer)) && (getAllPaymentStatuses || i.Paid == isPaid));
+            var itemIds = payload.Config.Filters[0].SelectedValues;
+
+            var data = _context.ProcessingViews.Where(i => i.ItemGroup == itemGroup && (itemIds.Length == 0 || itemIds.Contains(i.Item)) && i.Date >= fromDate && i.Date <= toDate).ToArray();
+            var isAdmin = Session.IsAdmin(Request);
+            var userId = Session.UserId(Request);
+            foreach (var record in data)
+            {
+                record.AllowDelete = isAdmin || (record.User == userId && record.DateCreated == DateTime.Today);
+            }
             var result = DataSourceLoader.Load(data, payload.LoadOptions);
             return Ok(result);
         }

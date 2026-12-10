@@ -18,9 +18,6 @@ namespace OcsStore.Pages
         public void OnGet()
         {
             Items = _itemController.GetItems(Item.Product);
-
-            var allItem = new Item() { Id = 0, Name = "   " };
-            Items.Insert(0, allItem);
         }
     }
 }

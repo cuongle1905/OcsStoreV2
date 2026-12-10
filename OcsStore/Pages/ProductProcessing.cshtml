@@ -9,13 +9,7 @@
     bool canManageProductProcessing = Session.HasPermission(Request, Permission.ManageProductProcessings);
 }
 
-<script>
-    dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
-</script>
-<div id="top-section" class="ms-auto me-auto" style="width: 100%;">
-</div>
-
-@(
+@* @(
 Html.DevExtreme().DataGrid<ProcessingView>()
     .ID("main-grid")
     .DataSource(d => d.Mvc().Controller("Processing").LoadAction("GetProcessingViews").LoadMethod("POST").Key("Id").LoadParams(new { ItemGroup = 3, ItemId = new JS("function() { return itemId; }"), FromDate = new JS("function() { return dateRangeControl.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeControl.toDate.toISOString(); }") }))
@@ -44,7 +38,7 @@ Html.DevExtreme().DataGrid<ProcessingView>()
         })
     )
     .FocusedRowEnabled(true)
-)
+) *@
 
 <script>
     pageTitle = "Trộn";
@@ -56,35 +50,26 @@ Html.DevExtreme().DataGrid<ProcessingView>()
     var canManageProductProcessing = @(canManageProductProcessing);
 
     $(function () {
-        mainGrid = $("#main-grid").dxDataGrid("instance");
-
         if (canManageProductProcessing) {
-            appendTopAddButtonToGrid({ onClick: function() {
-                location.href = "productprocessing/new";
-            }});
+            appendCreateButtonAtPageTitle({ text: "Tạo mẻ trộn", url: "productprocessing/new" });
         }
-        
-        const topSection = $("#top-section");
-        $("#main-grid").first().prepend(topSection);
-        
-        const flexContainer = appendFlexContainer({ container: topSection, gap: 2 });
-        appendSelectField({ id: "item-select-box", container: flexContainer, width: "10.4rem", title: "Thành phẩm", dataSource: items, onValueChanged: itemChanged });
 
-        appendDateRangeControl({ container: flexContainer, onValueChanged: onDateRangeChanged })
+        setupDataView({
+            Name: "ProductProcessings",
+            filters: [{ Name: "items", Title: "Thành phẩm", Values: items, SearchEnabled: true, SelectedValues: [] } ],
+            summaryItems: [{ title: "Tổng khối lượng", field: "Quantity", unit: "kg" }],
+            itemTemplate: function (data) {
+                return $(`<div>
+                            <div class='d-flex'>
+                                <div>
+                                    <div class='fs-12 fw-800'>${data.ItemName}</div>
+                                    <a href="#" class="text-link" onClick='editListItemDateTime(${data.Id})'> <div class='mt-2'>${data.Time}</div> </a>
+                                </div>
+                                <div class='fs-12 fw-800 ms-auto'>${numberFormatter1.format(data.Quantity)}<span class='ms-1'>${data.UnitName}</span></div>
+                            </div>
+                        </div>`);
+            }
+        });
     });
-
-    function itemChanged(e) {
-        itemId = e.value;
-        mainGrid.refresh();
-    }
-
-    function onDateRangeChanged() {
-        mainGrid.refresh();
-    }
-
-    function itemCellTemplate(container, options) {
-        const cssColor = cssColorForItemType(options.data.ItemType);
-        container.html(dotSymbolHtml(cssColor) + options.text);
-    }
 
 </script>

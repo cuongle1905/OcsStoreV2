@@ -321,7 +321,7 @@ function showInputNumberPopup(e) {
 
     inputNumberPopup = $("#input-number-popup").dxPopup({
         width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title,
-        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 100 } },
+        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 20 } },
         contentTemplate: function () {
             const container = $("<div />");
             inputNumberPopupBox = appendNumberBox({ container: container, value: e.value, suffix: e.suffix, width: "200px", height: "30px", id: "input-number-popup-box" });
@@ -339,7 +339,7 @@ function showInputNumberPopup(e) {
         }, {
             widget: "dxButton", toolbar: "bottom", location: "center",
             options: {
-                width: "92px", id: "input-popup-date-number-save-button", height: "auto", text: "Lưu", type: "default", stylingMode: "contained", onClick: function () {
+                width: "92px", height: "auto", text: "Lưu", type: "default", stylingMode: "contained", onClick: function () {
                     let value = inputNumberPopupBox.option("value");
                     if (value != inputNumberPopupOldValue && e.onValueChanged(value, inputNumberPopupOldValue)) {
                         inputNumberPopup.hide();
@@ -351,6 +351,65 @@ function showInputNumberPopup(e) {
     }).dxPopup("instance");
 
     inputNumberPopup.show();
+}
+
+var inputDateTimePopup;
+
+var inputDateTimeValues = {};
+function showInputDateTimePopup(e) {
+    let popupContainer = $("#input-date-time-popup");
+    if (popupContainer.length == 0) {
+        popupContainer = $(`<div id="input-date-time-popup" />`)
+        $("body").append(popupContainer);
+    }
+    inputDateTimeValues.id = e.dataId;
+    inputDateTimePopup = $("#input-date-time-popup").dxPopup({
+        width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title ?? "Sửa ngày giờ",
+        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 20 } },
+        contentTemplate: function () {
+            const container = $("<div />");
+            appendDateTimeFields({ container: container, date: e.date, time: e.time, width: "18rem", idPrefix: "input-date-time-popup", direction: "vertical" });
+            return container;
+        },
+        toolbarItems: [{
+            widget: "dxButton", toolbar: "bottom", location: "center",
+            options: {
+                width: "92px", height: "auto", text: "Bỏ qua", type: "default", stylingMode: "outlined",
+                onClick: function () {
+                    inputDateTimePopup.hide();
+                    $("#input-date-time-popup").html("");
+                }
+            }
+        }, {
+            widget: "dxButton", toolbar: "bottom", location: "center",
+            options: {
+                width: "92px", height: "auto", text: "Lưu", type: "default", stylingMode: "contained", onClick: function () {
+                    if (e.updateInputDateTime != undefined)
+                        e.updateInputDateTime();
+                    else
+                        updateInputDateTime();
+                }
+            }
+        }]
+    }).dxPopup("instance");
+
+    inputDateTimePopup.show();
+}
+
+function updateInputDateTime() {
+    inputDateTimeValues.date = $("#input-date-time-popup-date-box").dxDateBox("instance").option("value").toISOString();
+    inputDateTimeValues.time = $("#input-date-time-popup-time-box").dxDateBox("instance").option("text");
+    console.log("updateInputDateTime", inputDateTimeValues);
+    $.ajax({
+        url: editDateTimeUrl, method: "POST", "data": inputDateTimeValues,
+        success: function (result) {
+            inputDateTimePopup.hide();
+            $("#input-date-time-popup").html("");
+            reloadData();
+        },
+        error: handleAjaxError
+    });
+    return true;
 }
 
 function appendButton(e) {
@@ -425,11 +484,15 @@ function undo() {
 }
 
 function reloadData() {
-    let grid = $("#main-grid").dxDataGrid("instance");
-    if (grid.hasEditData())
-       grid.cancelEditData();
+    if (mainList != undefined) {
+        reloadList();
+    } else {
+        let grid = $("#main-grid").dxDataGrid("instance");
+        if (grid.hasEditData())
+            grid.cancelEditData();
 
-    grid.refresh();
+        grid.refresh();
+    }
 }
 
 function appendUndoSaveButtonsToGrid(gridId) {
@@ -872,6 +935,7 @@ function appendDateBox(e) {
 }
 
 function appendTimeBox(e) {
+    console.log("appendTimeBox", e);
     const div = appendControlDiv(e);
     div.dxDateBox({
         disabled: e.disabled,

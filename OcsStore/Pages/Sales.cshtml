@@ -16,50 +16,6 @@
         border-color: transparent;
     }
 </style>
-<script>
-    dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
-</script>
-
-
-
-@* @(
-Html.DevExtreme().DataGrid<BillView>()
-    .ID("main-grid")
-    .DataSource(d => d.Mvc().Controller("Sales").LoadAction("GetBills").LoadMethod("POST").LoadParams(new { CustomerIds = new JS("function() { return customerIds; }"), PaymentStatuses = new JS("function() { return selectedPaymentStatuses; }"), FromDate = new JS("function() { return dateRangeBox.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeBox.toDate.toISOString(); }") }).Key("Id"))
-    .RemoteOperations(false)
-    .ShowBorders(true)
-    .ShowRowLines(true)
-    .WordWrapEnabled(true)
-    .Sorting(s => s.Mode(GridSortingMode.None))
-    .OnContentReady("defaultOnGridContentReady")
-    .OnCellClick("onCellClick")
-    .Columns(columns =>
-    {
-        columns.AddFor(m => m.Date).Caption("Ngày").Width(78).Alignment(HorizontalAlignment.Center).Format("dd/MM/yyyy").AllowEditing(false).CellTemplate(new JS("dateTimeCellTemplate"));
-        columns.AddFor(m => m.Id).Caption("#").Width(30).Alignment(HorizontalAlignment.Center).CellTemplate(new JS("linkCellTemplate")).AllowEditing(false);
-        columns.AddFor(m => m.TotalQtyPerBu).Caption("Nội dung").Width(140).Alignment(HorizontalAlignment.Left).CellTemplate(new JS("customerCellTemplate")).AllowEditing(false);
-        columns.AddFor(m => m.Paid).Caption("Thanh toán").Width(42).Alignment(HorizontalAlignment.Center).AllowEditing(false).AllowEditing(false);
-        columns.AddFor(m => m.VatPercent).Caption("VAT").Width(30).Alignment(HorizontalAlignment.Right).CellTemplate(new JS("percentCellTemplate"));
-        columns.AddFor(m => m.TotalValue).Caption("Tổng tiền").Width(82).Alignment(HorizontalAlignment.Right).Format("#,##0").AllowEditing(false);
-    })
-    .Editing(e => e.AllowUpdating(true).Mode(GridEditMode.Batch).SelectTextOnEditStart(true))
-    .OnEditorPreparing("onEditorPreparing")
-    .Paging(p => p.Enabled(false))
-    .Summary(s => s
-        .TotalItems(items =>
-        {
-            items.AddFor(m => m.TotalQtyPerBu)
-                 .SummaryType(SummaryType.Sum)
-                 .DisplayFormat("{0} Kg")
-                 .ValueFormat("#,##0.0");
-            items.AddFor(m => m.TotalValue)
-                 .SummaryType(SummaryType.Sum)
-                 .DisplayFormat("{0}")
-                 .ValueFormat("#,##0");
-        })
-    )
-    .RepaintChangesOnly(false)
-) *@
 
 <script>
     pageTitle = "Bán hàng"
@@ -69,23 +25,13 @@ Html.DevExtreme().DataGrid<BillView>()
     var selectedBillId;
 
     $(function () {
-        const paymentStatuses = [{ Id: 1, Name: 'Đã thanh toán' }, { Id: 2, Name: 'Chưa thanh toán' }];
-        dataViewConfig = {
-            Name: "Bills", FromDate: new Date(), ToDate: new Date(),
-            filters: [{ Name: "customers", Title: "Khách hàng", Values: customers, SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: paymentStatuses, SelectedValues: [] }],
-            onSelectedValuesChanged: onFiltersChanged
-        };
-
         if (canManageSales) {
-            $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
-            appendTopAddButtonToGrid({
-                containerId: "page-title-add-button", text: "Tạo đơn", onClick: function () {
-                    location.href = cellLinkUrl;
-                }
-            });
+            appendCreateButtonAtPageTitle({ text: "Tạo đơn", url: cellLinkUrl });
         }
 
         setupDataView({
+            Name: "Bills",
+            filters: [{ Name: "customers", Title: "Khách hàng", Values: customers, SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: [{ Id: 1, Name: 'Đã thanh toán' }, { Id: 2, Name: 'Chưa thanh toán' }], SelectedValues: [] }],
             summaryItems: [
                 { title: "Tổng khối lượng", field: "TotalQtyPerBu", unit: "kg" },
                 { title: "Tổng thành tiền", field: "TotalValue", unit: "đ" }

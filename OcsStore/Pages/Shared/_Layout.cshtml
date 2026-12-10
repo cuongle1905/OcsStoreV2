@@ -131,6 +131,7 @@
         var isDataExpanded = false;
         goBackAfterSaving = false;
         const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+        const numberFormatter1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
         var selectedDateValue = @Html.Raw(selectedDate);
         var selectedDate = (selectedDateValue > 100000 ? new Date(selectedDateValue) : new Date());
         var dateRangeBox = defaultDateRange;
@@ -139,9 +140,10 @@
         var dataViewConfig = {
             Name: "", FromDate: new Date(), ToDate: new Date(),
             filters: [{ Name: "customers", Title: "Khách hàng", Values: [], SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: [], SelectedValues: [] }],
-            onSelectedValuesChanged: function () { }
+            onSelectedValuesChanged: function () { reloadList(); }
         };
         var summaryItems = {};
+        var selectedListItemId;
         
         function menuContainerOnClick() {
             console.log("menuContainerOnClick");
@@ -665,7 +667,7 @@
                 this.button.option("type", isDefaultRange ? "" : "default");
 
                 this.onValueChanged();
-            }, onValueChanged: function () { }
+            }, onValueChanged: function () { reloadList(); }
         };
     };
 
@@ -793,7 +795,18 @@
         return config;
     }
 
+    function appendCreateButtonAtPageTitle(e) {
+        $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
+        appendTopAddButtonToGrid({
+            containerId: "page-title-add-button", text: e.text, onClick: function () {
+                location.href = e.url;
+            }
+        });
+    }
+
     function setupDataView(e) {
+        dataViewConfig.Name = e.Name;
+        dataViewConfig.filters = e.filters;
         summaryItems = e.summaryItems;
 
         $(`<div id="data-filter" class="data-filter d-flex gap-3">
@@ -812,7 +825,6 @@
         $(`<div id="main-list"></div>`).appendTo($("#main-content"));
         
         dateRangeBox = $("#date-range-button").dateRangeBox();
-        dateRangeBox.onValueChanged = onDateRangeChanged;
 
         filterBox = $("#filter-button").filterBox();
         
@@ -833,7 +845,7 @@
                 // },
             onBeforeSend: function (method, ajaxOptions) {
                 if (method === "load") {
-                    console.log("ajaxOptions.data", ajaxOptions.data);
+                    // console.log("ajaxOptions.data", ajaxOptions.data);
                     ajaxOptions.contentType = "application/json";
 
                     let loadOptions = {};
@@ -841,21 +853,21 @@
                         loadOptions[key] = JSON.parse(ajaxOptions.data[key]);
                     }
 
-                    console.log("loadOptions", loadOptions);
+                    // console.log("loadOptions", loadOptions);
 
                     // Merge DevExtreme's loadOptions (paging, sorting, filtering) with your complex object
                     const payload = {
                         loadOptions: loadOptions,
                         config: dataViewConfig
                     };
-                    console.log("payload", payload);
+                    // console.log("payload", payload);
                     ajaxOptions.data = JSON.stringify(payload);
                     // ajaxOptions.data = JSON.stringify(getDataViewConfig());
-                    console.log("ajaxOptions.data", ajaxOptions.data);
+                    // console.log("ajaxOptions.data", ajaxOptions.data);
                 }
             },
             onLoaded: function (result) {
-                console.log("onLoaded", result);
+                // console.log("onLoaded", result);
                 updateTotal(result);
             }
         });
@@ -896,13 +908,12 @@
             $(summaryItemValueDivs[i]).text(`${numberFormatter.format(total)} ${summaryItem.unit}`);
         }
     }
-
-    function onFiltersChanged(e) {
-        mainList.reload();
-    }
-
-    function onDateRangeChanged() {
-        mainList.reload();
+    
+    function editListItemDateTime(id) {
+        selectedListItemId = id;
+        var data = getListItemData(mainList, id);
+        console.log("editListItemDateTime", data);
+        showInputDateTimePopup({ dataId: id, date: new Date(data.Date), time: data.Time });
     }
 </script>
 </body>
