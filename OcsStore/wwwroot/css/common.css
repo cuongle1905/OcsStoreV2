@@ -142,6 +142,10 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     font-weight: 600;
 }
 
+.fw-400 {
+    font-weight: 400;
+}
+
 .fw-800 {
     font-weight: 800;
 }
@@ -768,4 +772,9 @@ i.bi.bi-trash {
 
 .dx-list .dx-empty-message, .dx-list-item-content {
     padding: 10px 16px;
+}
+
+.link-icon {
+    padding: 8px;
+    font-size: 1.2rem;
 }

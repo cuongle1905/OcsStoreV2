@@ -285,7 +285,7 @@ function showInputDateNumberPopup(e) {
 
     editDateNumberPopup = $("#input-date-number-popup").dxPopup({
         width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title,
-        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 100 } },
+        position: { my: "center", at: "center", of: "window", offset: { x: 0, y: -10 } },
         contentTemplate: function () {
             const container = $("<div />");
             appendDateNumberFields({ container: container, date: e.date, value: e.value, width: "18rem", idPrefix: "input-date-number-popup", direction: "vertical" });
@@ -321,7 +321,7 @@ function showInputNumberPopup(e) {
 
     inputNumberPopup = $("#input-number-popup").dxPopup({
         width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title,
-        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 20 } },
+        position: { my: "center", at: "center", of: "window", offset: { x: 0, y: -10 } },
         contentTemplate: function () {
             const container = $("<div />");
             inputNumberPopupBox = appendNumberBox({ container: container, value: e.value, suffix: e.suffix, width: "200px", height: "30px", id: "input-number-popup-box" });
@@ -365,7 +365,7 @@ function showInputDateTimePopup(e) {
     inputDateTimeValues.id = e.dataId;
     inputDateTimePopup = $("#input-date-time-popup").dxPopup({
         width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title ?? "Sửa ngày giờ",
-        position: { my: "top", at: "top", of: "window", offset: { x: 0, y: 20 } },
+        position: { my: "center", at: "center", of: "window", offset: { x: 0, y: -10 } },
         contentTemplate: function () {
             const container = $("<div />");
             appendDateTimeFields({ container: container, date: e.date, time: e.time, width: "18rem", idPrefix: "input-date-time-popup", direction: "vertical" });

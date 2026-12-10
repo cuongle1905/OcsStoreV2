@@ -915,6 +915,27 @@
         console.log("editListItemDateTime", data);
         showInputDateTimePopup({ dataId: id, date: new Date(data.Date), time: data.Time });
     }
+    
+    function deleteListItem(id) {
+        selectedListItemId = id;
+        var data = getListItemData(mainList, id);
+        console.log("deleteListItem", data);
+        const name = data.Name ?? "dữ liệu";
+
+        DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn xóa ${name}?</i>`, "Xác nhận").then(function (dialogResult) {
+            if (dialogResult) {
+                $.ajax({
+                    url: deleteUrl,
+                    method: "POST",
+                    "data": data,
+                    success: function (result) {
+                        reloadData();
+                    },
+                    error: handleAjaxError
+                });
+            }
+        });
+    }
 </script>
 </body>
 
