@@ -24,22 +24,6 @@ namespace OcsStore.Controllers
         }
 
         [HttpPost]
-        public IActionResult GetReceivings(short itemId, DateTime fromDate, DateTime toDate, DataSourceLoadOptions loadOptions)
-        {
-            fromDate = Common.GetLocalDateWithoutTime(fromDate); // Remove hour, minute...
-            toDate = Common.GetLocalDateWithoutTime(toDate); // Remove hour, minute...
-            var data = _context.ReceivingDetailViews.Where(i => (itemId == 0 || i.Item == itemId) && i.Date >= fromDate && i.Date <= toDate).ToArray();
-            var isAdmin = Session.IsAdmin(Request);
-            var userId = Session.UserId(Request);
-            foreach (var record in data)
-            {
-                record.AllowDelete = isAdmin || (record.User == userId && record.DateCreated == DateTime.Today);
-            }
-            var result = DataSourceLoader.Load(data, loadOptions);
-            return Ok(result);
-        }
-
-        [HttpPost]
         public IActionResult GetNewDetails(int itemId, DataSourceLoadOptions loadOptions)
         {
             var data = _context.StockViews.Where(i => i.ItemType == Item.Receving).ToList();

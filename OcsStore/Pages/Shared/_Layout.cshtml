@@ -138,12 +138,11 @@
         var filterBox;
         var mainList;
         var dataViewConfig = {
-            Name: "", FromDate: new Date(), ToDate: new Date(),
+            Name: "", FromDate: defaultDateRange.fromDate, ToDate: defaultDateRange.toDate,
             filters: [{ Name: "customers", Title: "Khách hàng", Values: [], SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: [], SelectedValues: [] }],
             onSelectedValuesChanged: function () { reloadList(); }
         };
         var summaryItems = {};
-        var selectedListItemId;
         
         function menuContainerOnClick() {
             console.log("menuContainerOnClick");
@@ -909,15 +908,15 @@
         }
     }
     
-    function editListItemDateTime(id) {
-        selectedListItemId = id;
+    function editListItemDateTime(id, targetIdField) {
         var data = getListItemData(mainList, id);
         console.log("editListItemDateTime", data);
-        showInputDateTimePopup({ dataId: id, date: new Date(data.Date), time: data.Time });
+        const targetId = (targetIdField != undefined ? data[targetIdField] : id);
+
+        showInputDateTimePopup({ dataId: targetId, date: new Date(data.Date), time: data.Time });
     }
     
     function deleteListItem(id) {
-        selectedListItemId = id;
         var data = getListItemData(mainList, id);
         console.log("deleteListItem", data);
         const name = data.Name ?? "dữ liệu";

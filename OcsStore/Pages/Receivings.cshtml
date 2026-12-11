@@ -8,58 +8,19 @@
     }
     bool canManageReceivings = Session.HasPermission(Request, Permission.ManageReceivings);
 }
-<script>
-    dateRangeControl.fromDate = dateRangeControl.toDate.firstDateOfMonth();
-</script>
-<div id="top-section" class="ms-auto me-auto" style="width: 100%;">
-</div>
-@(
-Html.DevExtreme().DataGrid<ReceivingDetailView>()
-    .ID("main-grid")
-    .DataSource(d => d.Mvc().Controller("Receiving").LoadAction("GetReceivings").LoadMethod("POST").LoadParams(new { ItemId = new JS("function() { return itemId; }"), FromDate = new JS("function() { return dateRangeControl.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeControl.toDate.toISOString(); }") }).Key("Id"))
-    .RemoteOperations(false)
-    .ShowBorders(true)
-    .ShowRowLines(true)
-    .WordWrapEnabled(true)
-    .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(false))
-    .OnContentReady("onGridContentReadyExpandFirstGroup")
-    .Columns(columns =>
-    {
-        columns.AddFor(m => m.Date).Caption("Ngày").Width(76).Alignment(HorizontalAlignment.Center).Format("dd/MM/yyyy");
-        columns.AddFor(m => m.Time).Caption("Giờ").Width(42).Alignment(HorizontalAlignment.Center).CellTemplate(new JS("editTimeCellTemplate"));
-        columns.AddFor(m => m.ItemName).Caption("Hàng hóa").Width(90).Alignment(HorizontalAlignment.Left).CellTemplate(new JS("itemCellTemplate"));
-        columns.AddFor(m => m.Quantity).Caption("Số lượng").Width(45).Alignment(HorizontalAlignment.Right).Format("#,##0");
-        columns.AddFor(m => m.Price).Caption("Giá\n(đồng)").Width(55).HeaderCellTemplate(new JS("subLineHeaderCellTemplate")).Format("#,##0");
-        columns.AddFor(m => m.Value).Caption("Thành tiền\n(x 1000đ)").Width(65).HeaderCellTemplate(new JS("subLineHeaderCellTemplate")).Fixed(true).FixedPosition(HorizontalEdge.Right).Format("#,##0");
-        columns.Add().Name("Action").Width(30).Alignment(HorizontalAlignment.Center).Fixed(true).FixedPosition(HorizontalEdge.Right).CellTemplate(new JS("deleteActionCellTemplate"));
-    })
-    .OnCellPrepared("onCellPreparedGroupFixedRightColumn")
-    .Editing(e => e.AllowUpdating(false))
-    .Summary(s => s
-        .GroupItems(items =>
-        {
-            items.AddFor(m => m.Value)
-                 .SummaryType(SummaryType.Sum)
-                 .DisplayFormat("{0}")
-                 .ValueFormat("#,##0");
-        })
-        .TotalItems(items =>
-        {
-            items.AddFor(m => m.Value)
-                 .SummaryType(SummaryType.Sum)
-                 .DisplayFormat("{0}")
-                 .ValueFormat("#,##0");
-            items.AddFor(m => m.Quantity)
-                 .SummaryType(SummaryType.Sum)
-                 .DisplayFormat("{0}")
-                 .ValueFormat("#,##0");
-        })
-    )
-)
+
+<style>
+    html {
+        font-size: 12.4px;
+    }
+
+    .dx-list-item-content {
+        padding: 10px 8px 10px 16px;
+    }
+</style>
 
 <script>
-    pageTitle = "NHẬP KHO";
+    pageTitle = "Nhập kho";
     deleteUrl = '@Url.Action("DeleteDetail", "Receiving")';
     editDateTimeUrl = '@Url.Action("EditDateTime", "Receiving")';
     var items = @Html.Raw(Json.Serialize(Model.Items));
@@ -67,37 +28,33 @@ Html.DevExtreme().DataGrid<ReceivingDetailView>()
     var canManageReceivings = @(canManageReceivings);
 
     $(function () {
-        mainGrid = $("#main-grid").dxDataGrid("instance");
-
         if (canManageReceivings) {
-            appendTopAddButtonToGrid({ onClick: function() {
-                location.href = "receiving/new?sourceurl=receiving";
-            }});
+            appendCreateButtonAtPageTitle({ text: "Tạo phiếu", url: "receiving/new?sourceurl=receiving" });
         }
-        
-        const topSection = $("#top-section");
-        $("#main-grid").first().prepend(topSection);
-        
-        const flexContainer = appendFlexContainer({ container: topSection, gap: 2 });
-        appendSelectField({ id: "item-select-box", container: flexContainer, width: "10.4rem", title: "Hàng hóa", dataSource: items, onValueChanged: itemChanged });
 
-        appendDateRangeControl({ container: flexContainer, onValueChanged: onDateRangeChanged })
+        setupDataView({
+            Name: "Receivings",
+            filters: [{ Name: "items", Title: "Thành phẩm", Values: items, SearchEnabled: true, SelectedValues: [] }],
+            summaryItems: [{ title: "Tổng khối lượng", field: "Quantity", unit: "kg" }, { title: "Tổng thành tiền", field: "Value", unit: "đ" }],
+            itemTemplate: function (data) {
+                let div = $(`<div>
+                            <div class='d-flex fs-12 fw-800'>
+                                <div>${data.ItemName}</div>
+                                <div class='ms-auto'>${numberFormatter1.format(data.Value)}<span class='ms-1'>đ</span></div>
+                            </div>
+                            <div class='d-flex mt-1 align-items-center gray'>
+                                <a href="#" class="text-link" onClick='editListItemDateTime(${data.Id}, "Receiving")'> ${data.Time} </a>
+                                <span class='mx-2'>•</span>
+                                <span class=''>${numberFormatter1.format(data.Quantity)}</span><span class='ms-1'>${data.UnitName}</span>
+                                <i class="icon-x mx-1 fs-08"></i>
+                                <span class=''>${numberFormatter1.format(data.Price)}</span><span class='ms-1'>đ/${data.UnitName}</span>
+                            </div>
+                        </div>`);
+                if (data.AllowDelete) {
+                    $(`<a href="#" onClick="deleteListItem(${data.Id})"><i class="icon-trash link-icon ms-2 fs-12 red fw-400"></i></a>`).appendTo(div.children()[0]);
+                }
+                return div;
+            }
+        });
     });
-
-    function itemChanged(e) {
-        itemId = e.value;
-        mainGrid.refresh();
-    }
-
-    function onDateRangeChanged() {
-        mainGrid.refresh();
-    }
-
-    function itemCellTemplate(container, options) {
-        container.html(dotSymbolHtml("green") + options.text);
-    }
-
-    function setEditDateTimeParams(data, rowData) {
-        data.Id = rowData.Receiving;
-    }
 </script>

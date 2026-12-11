@@ -17,37 +17,6 @@
     }
 </style>
 
-@* @(
-Html.DevExtreme().DataGrid<ProcessingView>()
-    .ID("main-grid")
-    .DataSource(d => d.Mvc().Controller("Processing").LoadAction("GetProcessingViews").LoadMethod("POST").Key("Id").LoadParams(new { ItemGroup = 3, ItemId = new JS("function() { return itemId; }"), FromDate = new JS("function() { return dateRangeControl.fromDate.toISOString(); }"), ToDate = new JS("function() { return dateRangeControl.toDate.toISOString(); }") }))
-    .RemoteOperations(false)
-    .ShowBorders(true)
-    .ShowRowLines(true)
-    .WordWrapEnabled(true)
-    .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(false))
-    .OnContentReady("onGridContentReadyExpandFirstGroup")
-    .Columns(columns =>
-    {
-        columns.AddFor(m => m.Date).Caption("Ngày").Width(76).Alignment(HorizontalAlignment.Center).Format("dd/MM/yyyy");
-        columns.AddFor(m => m.Time).Caption("Giờ").Width(42).Alignment(HorizontalAlignment.Center).CellTemplate(new JS("editTimeCellTemplate"));
-        columns.AddFor(m => m.ItemName).Caption("Thành phẩm").Width(110).CellTemplate(new JS("itemCellTemplate"));
-        columns.AddFor(m => m.Quantity).Caption("Thành phẩm (kg)").Width(55).Format("#,##0.0");
-        columns.AddFor(m => m.UserName).Caption("Người tạo").Width(70);
-        columns.Add().Name("Action").Width(36).Alignment(HorizontalAlignment.Center).Fixed(true).FixedPosition(HorizontalEdge.Right).CellTemplate(new JS("deleteActionCellTemplate"));
-    })
-    .OnCellPrepared("onCellPreparedGroupFixedRightColumn")
-    .Editing(e => e.AllowUpdating(false))
-    .Paging(p => p.Enabled(false))
-    .Summary(s => s
-        .TotalItems(items => {
-            items.AddFor(m => m.Quantity).SummaryType(SummaryType.Sum).DisplayFormat("{0}").ValueFormat("#,##0.0");
-        })
-    )
-    .FocusedRowEnabled(true)
-) *@
-
 <script>
     pageTitle = "Trộn";
     deleteUrl = '@Url.Action("DeleteProcessing", "Processing")';
@@ -67,16 +36,17 @@ Html.DevExtreme().DataGrid<ProcessingView>()
             filters: [{ Name: "items", Title: "Thành phẩm", Values: items, SearchEnabled: true, SelectedValues: [] } ],
             summaryItems: [{ title: "Tổng khối lượng", field: "Quantity", unit: "kg" }],
             itemTemplate: function (data) {
-                return $(`<div>
-                            <div class='d-flex'>
-                                <div>
-                                    <div class='fs-12 fw-800'>${data.ItemName}</div>
-                                    <a href="#" class="text-link" onClick='editListItemDateTime(${data.Id})'> <div class='mt-2'>${data.Time}</div> </a>
-                                </div>
-                                <div class='fs-12 fw-800 ms-auto'>${numberFormatter1.format(data.Quantity)}<span class='ms-1'>${data.UnitName}</span></div>
-                                <a href="#" onClick="deleteListItem(${data.Id})"><i class="icon-trash link-icon ms-2 fs-12 red fw-400"></i></a>
+                let div = $(`<div class='d-flex'>
+                            <div>
+                                <div class='fs-12 fw-800'>${data.ItemName}</div>
+                                <a href="#" class="text-link" onClick='editListItemDateTime(${data.Id})'><div class='mt-2'>${data.Time}</div></a>
                             </div>
+                            <div class='fs-12 fw-800 ms-auto'>${numberFormatter1.format(data.Quantity)}<span class='ms-1'>${data.UnitName}</span></div>
                         </div>`);
+                if (data.AllowDelete) {
+                    $(`<a href="#" onClick="deleteListItem(${data.Id})"><i class="icon-trash link-icon ms-2 fs-12 red fw-400"></i></a>`).appendTo(div);
+                }
+                return div;
             }
         });
     });

@@ -131,6 +131,8 @@ namespace OcsStore.Controllers
                 return GetBills(payload);
             if (payload.Config.Name == "ProductProcessings")
                 return GetProcessingViews(payload, 3);
+            if (payload.Config.Name == "Receivings")
+                return GetReceivings(payload);
 
             return Ok();
         }
@@ -160,6 +162,23 @@ namespace OcsStore.Controllers
             var itemIds = payload.Config.Filters[0].SelectedValues;
 
             var data = _context.ProcessingViews.Where(i => i.ItemGroup == itemGroup && (itemIds.Length == 0 || itemIds.Contains(i.Item)) && i.Date >= fromDate && i.Date <= toDate).ToArray();
+            var isAdmin = Session.IsAdmin(Request);
+            var userId = Session.UserId(Request);
+            foreach (var record in data)
+            {
+                record.AllowDelete = isAdmin || (record.User == userId && record.DateCreated == DateTime.Today);
+            }
+            var result = DataSourceLoader.Load(data, payload.LoadOptions);
+            return Ok(result);
+        }
+
+        public IActionResult GetReceivings(DataViewPayload payload)
+        {
+            var fromDate = Common.GetLocalDateWithoutTime(payload.Config.FromDate); // Remove hour, minute...
+            var toDate = Common.GetLocalDateWithoutTime(payload.Config.ToDate); // Remove hour, minute...
+            var itemIds = payload.Config.Filters[0].SelectedValues;
+
+            var data = _context.ReceivingDetailViews.Where(i => (itemIds.Length == 0 || itemIds.Contains(i.Item)) && i.Date >= fromDate && i.Date <= toDate).ToArray();
             var isAdmin = Session.IsAdmin(Request);
             var userId = Session.UserId(Request);
             foreach (var record in data)

@@ -146,8 +146,24 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     font-weight: 400;
 }
 
+.fw-600 {
+    font-weight: 600;
+}
+
 .fw-800 {
     font-weight: 800;
+}
+
+.fs-06 {
+    font-size: .6rem;
+}
+
+.fs-08 {
+    font-size: .8rem;
+}
+
+.fs-09 {
+    font-size: .9rem;
 }
 
 .fs-12 {

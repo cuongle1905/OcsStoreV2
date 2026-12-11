@@ -166,7 +166,7 @@ namespace OcsStore.Controllers
             var receivings = _context.ReceivingDetailViews.Where(i => i.Date >= beginTime && i.Date < endTime).OrderBy(i => i.Time).OrderBy(i => i.Date).ToArray();
             foreach (var receiving in receivings)
             {
-                var transation = new CashTransaction() { Type = CashTransactionType.Receiving, Date = receiving.Date, Time = receiving.Time, Desc = "Nhập hàng (" + receiving.ItemName + ")", Amount = -(decimal)receiving.Value * 1000 };
+                var transation = new CashTransaction() { Type = CashTransactionType.Receiving, Date = receiving.Date, Time = receiving.Time, Desc = "Nhập hàng (" + receiving.ItemName + ")", Amount = -(decimal)receiving.Value };
                 transactions.Add(transation);
             }
 
