@@ -35,7 +35,7 @@ Html.DevExtreme().DataGrid<CustomerTransactionView>()
 )
 
 <script>
-    pageTitle = "Công nợ khách hàng";
+    pageTitle = "Công nợ khách";
     goBackUrl = `/billing`;
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
     var mainGrid;

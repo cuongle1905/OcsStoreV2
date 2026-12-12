@@ -1,0 +1,10 @@
+{
+  "version": "3.0",
+  "defaultProvider": "unpkg",
+  "libraries": [
+    {
+      "library": "@types/jquery@3.3.1",
+      "destination": "wwwroot/lib/types/jquery/"
+    }
+  ]
+}

@@ -169,6 +169,12 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 .fs-12 {
     font-size: 1.2rem;
 }
+.fs-16 {
+    font-size: 1.6rem;
+}
+.fs-2 {
+    font-size: 2rem;
+}
 
 .fs-11, .font-size-large1 {
     font-size: 1.1rem;
@@ -761,7 +767,7 @@ i.bi.bi-trash {
     display: flex;
     background-color: var(--bg-color-header);
     gap: 0;
-    padding: 12px 20px;
+    padding: 8px 16px;
 }
 
 .summary-item {
@@ -793,4 +799,15 @@ i.bi.bi-trash {
 .link-icon {
     padding: 8px;
     font-size: 1.2rem;
+}
+
+.columns-header {
+    display: flex;
+    background-color: var(--bg-color-header);
+    font-weight: 600;
+    padding: 8px 16px;
+}
+
+.columns-header>:last-child {
+    margin-left: auto;
 }

@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "strictNullChecks": false,
+    "types": []
+  },
+  "include": [
+    "globals.d.ts",
+    "wwwroot/js/**/*.js"
+  ]
+}

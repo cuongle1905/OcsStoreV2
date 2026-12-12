@@ -133,6 +133,8 @@ namespace OcsStore.Controllers
                 return GetProcessingViews(payload, 3);
             if (payload.Config.Name == "Receivings")
                 return GetReceivings(payload);
+            if (payload.Config.Name == "CustomerBilling")
+                return GetCustomerBilling(payload);
 
             return Ok();
         }
@@ -185,6 +187,24 @@ namespace OcsStore.Controllers
             {
                 record.AllowDelete = isAdmin || (record.User == userId && record.DateCreated == DateTime.Today);
             }
+            var result = DataSourceLoader.Load(data, payload.LoadOptions);
+            return Ok(result);
+        }
+
+        public IActionResult GetCustomerBilling(DataViewPayload payload)
+        {
+            var statusIds = payload.Config.Filters[0].SelectedValues;
+            var isDebtOnly = statusIds.Length > 0 && statusIds[0] == 0;
+            var data = _context.CustomerBillingViews.Where(i => !isDebtOnly || i.Debt > 0).OrderByDescending(i => i.Debt).ToArray();
+
+            foreach (var header in payload.Config.Headers)
+            {
+                if (header.Sortable && header.IsSelected && !header.SortDesc)
+                {
+                    data = data.OrderBy(i => i.Debt).ToArray();
+                }
+            }
+
             var result = DataSourceLoader.Load(data, payload.LoadOptions);
             return Ok(result);
         }

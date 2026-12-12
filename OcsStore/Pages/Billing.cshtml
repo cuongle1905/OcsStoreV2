@@ -7,41 +7,36 @@
         Response.Redirect("/");
     }
 }
-@(Html.DevExtreme().DataGrid<CustomerBillingView>()
-    .ID("main-grid")
-    .DataSource(d => d.Mvc().Controller("Billing").LoadAction("GetCustomerBillings").LoadMethod("POST").Key("Id"))
-    .RemoteOperations(false)
-    .ShowBorders(true)
-    .ShowRowLines(true)
-    .WordWrapEnabled(true)
-    .Paging(p => p.Enabled(false))
-    .OnContentReady("defaultOnGridContentReady")
-    .FocusedRowEnabled(true)
-    .OnFocusedRowChanged("focusedRowChanged")
-    .Columns(columns =>
-    {
-        columns.AddFor(m => m.Id).Caption("Mã KH").Width(60).Alignment(HorizontalAlignment.Center);
-        columns.AddFor(m => m.Name).Caption("Tên khách hàng").Width(200);
-        columns.AddFor(m => m.Debt).Caption("Công nợ").Width(100).Format("#,##0");
-    })
-    .Summary(s => s
-        .TotalItems(items =>
-        {
-            items.AddFor(m => m.Debt)
-                 .SummaryType(SummaryType.Sum)
-                 .DisplayFormat("{0}")
-                 .ValueFormat("#,##0");
-        })
-    )
-)
+<style>
+    .dx-list-item-content {
+        padding: 10px 4px 10px 16px;
+    }
+</style>
+
 <script>
-    pageTitle = "Công nợ khách hàng";
+    pageTitle = "Công nợ khách";
 
     $(function () {
+        setupDataView({
+            Name: "CustomerBilling", group: {}, sort: {}, useDateRange: false,
+            headers: [{ Name: "customer", Title: "Khách hàng" }, { Name: "debt", Title: "Còn phải thu", Sortable: true, IsSelected: true, SortDesc: true }],
+            filters: [{ Name: "status", Title: "", Values: [{ Id: 0, Name: 'Còn nợ' }, { Id: 1, Name: 'Tất cả' }], SelectedValues: [0], displayAsTabs: true }],
+            summaryItems: [{ title: "Tổng phải thu", field: "Debt", unit: "đ" }],
+            itemTemplate: function (data) {
+                let div = $(`<a href='/billingdetail?customer=${data.Id}' class='text-link'>
+                            <div class='d-flex'>
+                                <div>
+                                    <div class='fs-12 fw-800'>${data.Name}</div>
+                                    <div class='mt-1 gray'>Mã KH ${data.Id}</div>
+                                </div>
+                                <div class='ms-auto my-auto fs-12 d-flex align-items-center'>
+                                    ${numberFormatter1.format(data.Debt)}<span class='ms-1'>đ</span>
+                                    <i class='icon-chevron-right fw-400 fs-2 ms-3'></i>
+                                </div>
+                            </div>
+                        </a>`);
+                return div;
+            }
+        });
     });
-
-    function focusedRowChanged(e) {
-        var customerId = e.row.data.Id;
-        location.href = "/billingdetail?customer=" + customerId;
-    }
 </script>
