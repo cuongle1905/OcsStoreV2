@@ -30,6 +30,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
+builder.Services.AddTransient<DataController>();
 builder.Services.AddTransient<ItemController>();
 builder.Services.AddTransient<ProcessingController>();
 builder.Services.AddTransient<SalesController>();

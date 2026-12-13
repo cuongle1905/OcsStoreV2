@@ -458,12 +458,12 @@ a.icon-link, a.icon-link:active, a.icon-link:hover, a.icon-link:hover {
 }
 
 a.back-arrow, a.back-arrow:visited {
-    color: #333;
+    color: inherit;
     text-decoration: none;
 }
 
 a.back-arrow i {
-    font-size: 30px;
+    font-size: 20px;
 }
 
 a.back-arrow .dx-icon-arrowleft::before {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using OcsStore.Models;
+using Org.BouncyCastle.Asn1.Cms;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mail;
@@ -122,6 +123,11 @@ namespace OcsStore.Controllers
             return Ok();
         }
 
+        public Customer GetCustomer(int id)
+        {
+            return _context.Customers.FirstOrDefault(i => i.Id == id);
+        }
+
         [HttpPost]
         public IActionResult GetDataView([FromBody]DataViewPayload payload)
         {
@@ -135,6 +141,8 @@ namespace OcsStore.Controllers
                 return GetReceivings(payload);
             if (payload.Config.Name == "CustomerBilling")
                 return GetCustomerBilling(payload);
+            if (payload.Config.Name == "CustomerBillingDetail")
+                return GetCustomerBillingDetail(payload);
 
             return Ok();
         }
@@ -204,6 +212,23 @@ namespace OcsStore.Controllers
                     data = data.OrderBy(i => i.Debt).ToArray();
                 }
             }
+
+            var result = DataSourceLoader.Load(data, payload.LoadOptions);
+            return Ok(result);
+        }
+
+        public IActionResult GetCustomerBillingDetail(DataViewPayload payload)
+        {
+            var statusIds = payload.Config.Filters[0].SelectedValues;
+            var transactionType = statusIds.Length > 0 ? statusIds[0] : 1;
+
+            int customerId = 0;
+            if (payload.Config.ExtraParams["CustomerId"] is JsonElement element)
+            {
+                customerId = element.GetInt32();
+            }
+
+            var data = _context.CustomerTransactionViews.Where(i => i.Customer == customerId && i.Type == transactionType && (transactionType == 2 || i.BillPaid == false)).OrderByDescending(i => i.Ordinal);
 
             var result = DataSourceLoader.Load(data, payload.LoadOptions);
             return Ok(result);

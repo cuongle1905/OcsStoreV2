@@ -1,14 +1,19 @@
 {
   "compilerOptions": {
+    "target": "ES2022",
     "allowJs": true,
     "checkJs": false,
+    "noImplicitAny": false,
     "noEmit": true,
-    "strict": false,
-    "strictNullChecks": false,
-    "types": []
+    "skipLibCheck": true
   },
+  "exclude": [
+    "node_modules",
+    "bin",
+    "obj"
+  ],
   "include": [
-    "globals.d.ts",
-    "wwwroot/js/**/*.js"
+    "wwwroot/js/**/*.js",
+    "**/*.d.ts"
   ]
 }

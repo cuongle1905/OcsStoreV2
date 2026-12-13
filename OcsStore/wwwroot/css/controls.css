@@ -297,14 +297,19 @@
     padding: 0;
     overflow: hidden;
     background-color: transparent;
-    border: none !important;
+    border: none;
 }
 .dx-tab {
     padding: 0 6px;
     background-color: transparent;
     color: #333;
-    border: none !important;
-    border-radius: 8px;
+    border: none;
+}
+.dx-tabs.light-tab .dx-tab {
+    border-bottom: solid 1px #ddd;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--gray);
 }
 .dx-tab:first-child {
     padding: 0 6px 0 16px;
@@ -314,10 +319,10 @@
 }
 .dx-tab.dx-state-focused {
     background-color: transparent;
-    border: none !important;
+    border: none;
 }
 .dx-tab.dx-state-focused::after {
-    border: none !important;
+    border: none;
 }
 .dx-tab-content {
     background-color: transparent;
@@ -327,6 +332,11 @@
     height: 30px;
     border: solid 1px #ddd;
 }
+.light-tab .dx-tab-content {
+    border: none;
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
 .dx-tab.dx-state-hover .dx-tab-content {
     background-color: #fefefe;
 }
@@ -334,10 +344,19 @@
     background-color: var(--common-color-main);
     border: none;
 }
+.light-tab .dx-tab.dx-tab-selected .dx-tab-content {
+    background-color: transparent;
+    margin-bottom: 3px;
+}
 .dx-tab.dx-tab-selected {
     background-color: transparent;
     color: white;
-    border: none !important;
+    border: none;
+}
+.light-tab .dx-tab.dx-tab-selected {
+    background-color: transparent;
+    color: var(--common-color-main);
+    border-bottom: solid 3px var(--common-color-main);
 }
 .dx-tab-selected::after {
     border: none !important;

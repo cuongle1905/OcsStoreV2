@@ -1,10 +1,11 @@
+/// <reference path="../../globals.d.ts" />
+
 Date.prototype.ddMM = function () {
     const dd = this.getDate().toString().padStart(2, '0');
     // JavaScript months are 0-indexed, so we add 1
     const MM = (this.getMonth() + 1).toString().padStart(2, '0');
     return `${dd}${MM}`;
 };
-
 Date.prototype.ddMMyyyy = function () {
     const dd = this.getDate().toString().padStart(2, '0');
     // JavaScript months are 0-indexed, so we add 1
@@ -12,16 +13,78 @@ Date.prototype.ddMMyyyy = function () {
     const yyyy = this.getFullYear();
     return `${dd}/${MM}/${yyyy}`;
 };
-
 Date.prototype.dd = function () {
     const dd = this.getDate().toString().padStart(2, '0');
     return dd;
 };
-
 Date.prototype.MM = function () {
     const MM = (this.getMonth() + 1).toString().padStart(2, '0');
     return MM;
 };
+Date.prototype.addDays = function (days) {
+    var date = new Date(this.valueOf());
+    date.setDate(date.getDate() + days);
+    return date;
+}
+Date.prototype.getDateWithoutTime = function () {
+    return new Date(this.getFullYear(), this.getMonth(), this.getDate());
+};
+Date.prototype.firstDateOfMonth = function () {
+    return new Date(this.getFullYear(), this.getMonth(), 1);
+};
+Date.prototype.firstDateOfYear = function () {
+    return new Date(this.getFullYear(), 0, 1);
+};
+Date.prototype.endDateOfYear = function () {
+    return new Date(this.getFullYear(), 11, 31);
+};
+Date.prototype.endDateOfMonth = function () {
+    let year = this.getFullYear();
+    let month = this.getMonth();
+    if (month == 12) {
+        month = 1;
+        year += 1;
+    } else
+        month += 1;
+
+    let date = new Date(year, month, 1);
+    return date.addDays(-1);
+};
+Date.prototype.addDays = function (days) {
+    const date = this.getDateWithoutTime();
+    date.setDate(this.getDate() + days);
+    return date;
+};
+
+var True = true;
+var False = false;
+var isShowingDetail = false;
+var isAdmin = false;
+var itemGroupId = 0;
+var customerId = 0;
+const defaultDateRange = { fromDate: (new Date()).firstDateOfMonth(), toDate: (new Date()).firstDateOfMonth().endDateOfMonth() };
+var isShowingUserMenu = false;
+var isShowingMobileMenu = false;
+var pageTitle = "";
+var goBackUrl = "/";
+var isDataExpanded = false;
+goBackAfterSaving = false;
+const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const numberFormatter1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+var selectedDateValue = 0;
+var selectedDate = new Date();
+var dateRangeBox = defaultDateRange;
+var filterBox = function () { };
+var mainList = $("<div>");
+var dataViewConfig = {
+    Name: "", FromDate: defaultDateRange.fromDate, ToDate: defaultDateRange.toDate,
+    filters: [{ Name: "customers", Title: "Khách hàng", Values: [], SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: [], SelectedValues: [] }],
+    onSelectedValuesChanged: function () { reloadList(); }
+};
+
+/** @@type {any[]} */
+var summaryItems = [];
+var onListLoad = function () { };
 
 function defaultOnGridContentReady(e) {
     $(".dx-header-row > td").css("text-align", "center");
@@ -820,13 +883,6 @@ function groupCellTemplateTextOnly(container, options) {
     container.append(groupContent);
 }
 
-
-Date.prototype.addDays = function (days) {
-    var date = new Date(this.valueOf());
-    date.setDate(date.getDate() + days);
-    return date;
-}
-
 function addDateOverlay(e, dateDiv) {
     const div = $(`<div class="date-overlay-layer">`);
     dateDiv.append(div);
@@ -1246,41 +1302,6 @@ function checkMinLength(text, minLength) {
     return text != undefined && text != null && text.length >= minLength;
 }
 
-Date.prototype.getDateWithoutTime = function () {
-    return new Date(this.getFullYear(), this.getMonth(), this.getDate());
-};
-
-Date.prototype.firstDateOfMonth = function () {
-    return new Date(this.getFullYear(), this.getMonth(), 1);
-};
-
-Date.prototype.firstDateOfYear = function () {
-    return new Date(this.getFullYear(), 0, 1);
-};
-
-Date.prototype.endDateOfYear = function () {
-    return new Date(this.getFullYear(), 11, 31);
-};
-
-Date.prototype.endDateOfMonth = function () {
-    let year = this.getFullYear();
-    let month = this.getMonth();
-    if (month == 12) {
-        month = 1;
-        year += 1;
-    } else
-        month += 1;
-
-    let date = new Date(year, month, 1);
-    return date.addDays(-1);
-};
-
-Date.prototype.addDays = function (days) {
-    const date = this.getDateWithoutTime();
-    date.setDate(this.getDate() + days);
-    return date;
-};
-
 function today() {
     const now = new Date();
     return now.getDateWithoutTime();
@@ -1444,4 +1465,727 @@ function onDateRangeOptionChanged(e) {
 
     }
     dateRangeControl.optionsSelectBox.option("value", null);
+}
+
+function updateContentHeights() {
+    setTimeout(() => {
+        let headerContent = $("#page-header").children()[0];
+        let headerHeight = headerContent.offsetHeight;
+        console.log("headerHeight", headerHeight);
+
+        $("#page-header").css("height", `${headerHeight}px`);
+        $("#main-content").css("top", `${headerHeight + (isShowingDetail ? 0 : 40)}px`);
+
+        let listHeight = $("#main-content")[0].offsetHeight - 10;
+        console.log("listHeight", listHeight);
+        // $("#main-list").css("height", `${listHeight}px`);
+        mainList.option("height", listHeight);
+    }, 300);
+}
+
+
+function showDateRangePanel(e) {
+    dateRangeControl.setValues(dateRangeBox.fromDate, dateRangeBox.toDate);
+
+    let div = $("#date-range-panel");
+    console.log("date-range-panel ", div);
+    if (div.length > 0) {
+        div.remove();
+    }
+
+    div = $(`<div id="date-range-panel" class="overlay-full" style="visibility: visible;">
+                        <div class="bottom-fixed">
+                            <div class="mobile-content bottom-sheet">
+                                <div class="bottom-sheet-bar"></div>
+                                <div class="bottom-sheet-header">
+                                    <div class="bottom-sheet-title">Khoảng thời gian</div>
+                                    <a href="#" onclick="closeDateRangePanel()">
+                                        <i class="icon-x bottom-sheet-close"></i>
+                                    </a>
+                                </div>
+                                <div id="date-range-panel-content" class="bottom-sheet-content">
+                                    <div id="date-range-from-to"></div>
+                                </div>
+                                <div class="bottom-sheet-footer">
+                                    <div id="date-range-reset"></div>
+                                    <div id="date-range-apply"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`).appendTo("body");
+
+
+    $("#date-range-reset").dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: resetDateRange });
+
+    $("#date-range-apply").dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: applyDateRange });
+
+    let dateRangeFromTo = $("#date-range-from-to");
+    dateRangeControl.fromDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-from", title: "Từ ngày", height: "30px", value: dateRangeBox.fromDate, onValueChanged: onDateRangeFromValueChanged });
+    dateRangeControl.toDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-to", title: "Đến ngày", height: "30px", value: dateRangeBox.toDate, onValueChanged: onDateRangeToValueChanged });
+
+    addDateOptions("day", "Ngày");
+    addDateOptions("week", "Tuần");
+    addDateOptions("month", "Tháng");
+    addDateOptions("year", "Năm");
+
+    return div
+};
+
+function showFilterPanel(e) {
+    let div = $("#filter-panel");
+    console.log("filter-panel ", div);
+    if (div.length > 0) {
+        div.remove();
+    }
+
+    div = $(`<div id="filter-panel" class="overlay-full" style="visibility: visible;">
+                        <div class="bottom-fixed">
+                            <div class="mobile-content bottom-sheet">
+                                <div class="bottom-sheet-bar"></div>
+                                <div class="bottom-sheet-header">
+                                    <div class="bottom-sheet-title">Bộ lọc</div>
+                                    <a href="#" onclick="closeFilterPanel()">
+                                        <i class="icon-x bottom-sheet-close"></i>
+                                    </a>
+                                </div>
+                                <div id="filter-panel-content" class="bottom-sheet-content"></div>
+                                <div class="bottom-sheet-footer">
+                                    <div id="filter-reset"></div>
+                                    <div id="filter-apply"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`).appendTo("body");
+
+    // $("#filter-field-search-0").dxTextBox({ placeholder: "Tìm khách hàng", showClearButton: true, height: "30px",
+    //     buttons: [{ name: "search", location: "before", options: { icon: "search", stylingMode: "text" } }] });
+
+    let divFilterContent = $("#filter-panel-content");
+    let popupFilters = getPopupFilters();
+
+    for (var i = 0; i < popupFilters.length; i++) {
+        let filter = popupFilters[i];
+        let divFieldTitle = $(`<div id="filter-field-title-${i}" class="filter-field-title">${filter.Title}<span class="filter-field-selected-count">${filter.SelectedValues.length}</span></div>`).appendTo(divFilterContent);
+
+        let divList = $(`<div id="filter-field-list-${filter.Name}" class="filter-field-list"></div>`).appendTo(divFilterContent);
+        let listConfigs = {
+            dataSource: new DevExpress.data.DataSource({
+                store: new DevExpress.data.ArrayStore({
+                    key: 'Id',
+                    data: filter.Values,
+                }),
+            }),
+            searchEnabled: filter.SearchEnabled ?? false,
+            searchExpr: 'Name',
+            displayExpr: 'Name',
+            showSelectionControls: true,
+            selectAllText: "Tất cả",
+            selectionMode: 'all',
+            selectByClick: true,
+            selectedItemKeys: filter.SelectedValues,
+            onSelectionChanged() {
+                // $('#selectedItemKeys').text(listWidget.option('selectedItemKeys').join(', '));
+                let count = divList.dxList("instance").option("selectedItemKeys").length;
+                divFieldTitle.find("span.filter-field-selected-count").text(count);
+            }
+        }
+
+        if (filter.Values.length >= 5) {
+            listConfigs.height = 300;
+        }
+
+        const listWidget = divList.dxList(listConfigs).dxList('instance');
+
+        divList.find(".dx-placeholder").attr("data-dx_placeholder", "Tìm " + filter.Title.toLowerCase());
+    }
+
+    divFilterContent.find("dx-list-search").css("height", "30px");
+
+    // divList.find("div.dx-icon-search").removeClass("dx-icon dx-icon-search").addClass("icon-search");
+
+    $("#filter-reset").dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: resetFilter });
+
+    $("#filter-apply").dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: applyFilter });
+
+    return div
+};
+
+function getPopupFilters() {
+    return dataViewConfig.filters.filter(f => !isExternalFilter(f));
+}
+
+function isExternalFilter(filter) {
+    return filter.displayAsTabs ?? false;
+}
+
+function addDateOptions(dateComponent, title) {
+    let container = $(`<div id="${dateComponent}-options" class="d-flex gap-2 mt-3">`).appendTo($("#date-range-panel-content"));
+
+    let div = $(`<div id='${dateComponent}-option-0'>`).appendTo(container);
+    div.dxButton({ icon: `bi bi-chevron-left`, stylingMode: "outlined", type: "default", height: "30px", onClick: dateOptionClicked });
+    div.addClass("flex-fill-equal");
+
+    div = $(`<div id='${dateComponent}-option-1'>`).appendTo(container);
+    div.dxButton({ text: `${title} hiện tại`, stylingMode: "contained", type: "default", height: "30px", onClick: dateOptionClicked });
+    div.addClass("flex-fill-double");
+
+    div = $(`<div id='${dateComponent}-option-2'>`).appendTo(container);
+    div.dxButton({ icon: `bi bi-chevron-right`, stylingMode: "outlined", type: "default", height: "30px", onClick: dateOptionClicked });
+    div.addClass("flex-fill-equal");
+}
+
+function dateOptionClicked(e) {
+    let divId = e.element.attr("id");
+    console.log("dateOptionClick", e, divId);
+
+    let isPrevious = divId.endsWith("0");
+    let isNext = divId.endsWith("2");
+
+    if (divId.startsWith("day")) {
+        if (isPrevious) {
+            const date = dateRangeControl.fromDate.addDays(-1);
+            dateRangeControl.toDateBox.option("value", date);
+        } else if (isNext) {
+            dateRangeControl.fromDateBox.option("value", dateRangeControl.toDate.addDays(1));
+        } else {
+            const date = new Date();
+            dateRangeControl.setValues(date, date);
+        }
+    } else if (divId.startsWith("week")) {
+        if (isPrevious) { // Previous week
+            let toDate = dateRangeControl.fromDate;
+            let dayOfWeek = toDate.getDay(); // 0 (Sunday) to 6 (Saturday)
+            toDate = toDate.addDays(-dayOfWeek - 1);
+            const fromDate = toDate.addDays(-6);
+            dateRangeControl.setValues(fromDate, toDate);
+        } else if (isNext) { // Next week
+            let toDate = dateRangeControl.toDate;
+            let dayOfWeek = toDate.getDay(); // 0 (Sunday) to 6 (Saturday)
+            toDate = toDate.addDays(-dayOfWeek + 13);
+            const fromDate = toDate.addDays(-6);
+            dateRangeControl.setValues(fromDate, toDate);
+        } else { // Current week
+            let fromDate = new Date();
+            let dayOfWeek = fromDate.getDay(); // 0 (Sunday) to 6 (Saturday)
+            fromDate = fromDate.addDays(-dayOfWeek);
+            const toDate = fromDate.addDays(6);
+            dateRangeControl.setValues(fromDate, toDate);
+        }
+    } else if (divId.startsWith("month")) {
+        if (isPrevious) { // Previous month
+            const toDate = dateRangeControl.fromDate.firstDateOfMonth().addDays(-1);
+            const fromDate = toDate.firstDateOfMonth();
+            dateRangeControl.setValues(fromDate, toDate);
+        } else if (isNext) { // Next month
+            const fromDate = dateRangeControl.toDate.endDateOfMonth().addDays(1);
+            const toDate = fromDate.endDateOfMonth();
+            dateRangeControl.setValues(fromDate, toDate);
+        } else { // Current month
+            const fromDate = (new Date()).firstDateOfMonth();
+            const toDate = fromDate.endDateOfMonth();
+            dateRangeControl.setValues(fromDate, toDate);
+        }
+    } else {
+        if (isPrevious) { // Previous year
+            const toDate = dateRangeControl.fromDate.firstDateOfYear().addDays(-1);
+            const fromDate = toDate.firstDateOfYear();
+            dateRangeControl.setValues(fromDate, toDate);
+        } else if (isNext) { // Next year
+            const fromDate = dateRangeControl.toDate.endDateOfYear().addDays(1);
+            const toDate = fromDate.endDateOfYear();
+            dateRangeControl.setValues(fromDate, toDate);
+        } else { // Current year
+            const fromDate = (new Date()).firstDateOfYear();
+            const toDate = fromDate.endDateOfYear();
+            dateRangeControl.setValues(fromDate, toDate);
+        }
+    }
+}
+
+function closeDateRangePanel() {
+    $("#date-range-panel").remove(); //.css("visibility", "hidden");
+}
+
+function resetDateRange() {
+    // Current month
+    const fromDate = (new Date()).firstDateOfMonth();
+    const toDate = fromDate.endDateOfMonth();
+    dateRangeControl.setValues(fromDate, toDate);
+}
+
+function applyDateRange() {
+    dateRangeBox.setValues(dateRangeControl.fromDate, dateRangeControl.toDate);
+    closeDateRangePanel();
+}
+
+function closeFilterPanel() {
+    $("#filter-panel").remove();
+}
+
+function resetFilter() {
+    let popupFilters = getPopupFilters();
+    for (var filter of popupFilters) {
+        let list = $(`#filter-field-list-${filter.Name}`).dxList("instance");
+        list.option("selectedItemKeys", []);
+    }
+}
+
+function applyFilter() {
+    for (var i = 0; i < dataViewConfig.filters.length; i++) {
+        let filter = dataViewConfig.filters[i];
+        if (!isExternalFilter(filter)) {
+            let list = $(`#filter-field-list-${filter.Name}`).dxList("instance");
+            filter.SelectedValues = list.option("selectedItemKeys");
+            console.log("filter.SelectedValues", filter.SelectedValues);
+            dataViewConfig.filters[i] = filter;
+        }
+    }
+    console.log("filters", dataViewConfig.filters);
+    updateFilterButton();
+    dataViewConfig.onSelectedValuesChanged();
+    closeFilterPanel();
+}
+
+
+function updateFilterButton() {
+    let filtersSelected = false;
+    for (var i = 0; i < dataViewConfig.filters.length; i++) {
+        let filter = dataViewConfig.filters[i];
+        if (!isExternalFilter(filter) && filter.SelectedValues.length > 0) {
+            filtersSelected = true;
+            break;
+        }
+    }
+    filterBox.button.option("type", filtersSelected ? "default" : "");
+}
+
+$.fn.dateRangeBox = function (options) {
+    const fromDate = defaultDateRange.fromDate;
+    const toDate = defaultDateRange.toDate;
+    let button = this.dxButton({
+        text: getDateRangeText(fromDate, toDate), stylingMode: "outlined", height: "30px", icon: "calendar", onClick: showDateRangePanel
+    }).dxButton("instance");;
+
+    this.find("i.dx-icon").removeClass("dx-icon dx-icon-calendar").addClass("icon-calendar");
+
+    return {
+        button: button, fromDate: fromDate, toDate: toDate,
+        setValues: function (from, to) {
+            this.fromDate = from;
+            dataViewConfig.FromDate = from.toISOString();
+            this.toDate = to;
+            dataViewConfig.ToDate = to.toISOString();
+            this.button.option("text", getDateRangeText(from, to));
+
+            let isDefaultRange = getDateRangeText(from, to) == getDateRangeText(defaultDateRange.fromDate, defaultDateRange.toDate);
+            this.button.option("type", isDefaultRange ? "" : "default");
+
+            this.onValueChanged();
+        }, onValueChanged: function () { reloadList(); }
+    };
+};
+
+function getDateRangeText(fromDate, toDate) {
+    const fromdd = fromDate.dd();
+    const fromMM = fromDate.MM();
+    const fromYear = fromDate.getFullYear();
+    const todd = toDate.dd();
+    const toMM = toDate.MM();
+    const toYear = toDate.getFullYear();
+    const toDateString = `${todd}/${toMM}/${toYear}`;
+    if (fromYear == toYear) {
+        if (fromMM == toMM) {
+            if (fromdd == todd) {
+                return toDateString
+            } else {
+                return `${fromdd}-${toDateString}`;
+            }
+        } else {
+            return `${fromdd}/${fromMM}-${toDateString}`;
+        }
+    } else {
+        return `${fromdd}/${fromMM}/${fromYear}-${toDateString}`;
+    }
+}
+
+$.fn.filterBox = function (options) {
+    let button = this.dxButton({
+        text: "Bộ lọc", icon: "filter", stylingMode: "outlined", height: "30px", onClick: showFilterPanel
+    }).dxButton("instance");
+
+    this.find("i.dx-icon").removeClass("dx-icon dx-icon-filter").addClass("icon-filter");
+
+    return {
+        button: button,
+        setValue: function (value) {
+            this.button.option("type", "default");
+            this.onValueChanged();
+        }, onValueChanged: function () { }
+    };
+};
+
+$.fn.extend({
+    check: function () {
+        return this.each(function () {
+            this.checked = true;
+        });
+    },
+    uncheck: function () {
+        return this.each(function () {
+            this.checked = false;
+        });
+    }
+});
+
+function ddMMyyyyFrom(yyyyMMdd) {
+    return `${yyyyMMdd.substring(8, 10)}/${yyyyMMdd.substring(5, 7)}/${yyyyMMdd.substring(0, 4)}`;
+}
+
+function reloadListKeepScroll(listInstance) {
+    // 1. Save current scroll position
+    const savedScrollTop = listInstance.scrollTop();
+
+    // 2. Reload the DataSource
+    listInstance.getDataSource().reload().done(() => {
+        // 3. Restore scroll position after DOM updates
+        setTimeout(() => {
+            listInstance.scrollTo(savedScrollTop);
+        }, 10);
+    });
+}
+
+function getListItemData(list, id) {
+    const grouped = list.option("grouped");
+    if (grouped) {
+        const groups = list.option("items"); // or listInstance.getDataSource().items()
+        for (var group of groups) {
+            console.log("group", group);
+            const itemData = group.items.find(item => item.Id === id);
+            if (itemData != undefined)
+                return itemData;
+        }
+    } else {
+        const items = list.option("items"); // or listInstance.getDataSource().items()
+        console.log("getListItemData", items);
+        const itemData = items.find(item => item.Id === id);
+        return itemData;
+    }
+}
+
+function getListSum(list, field) {
+    var total = 0;
+    const grouped = list.option("grouped");
+    if (grouped) {
+        const groups = list.option("items"); // or listInstance.getDataSource().items()
+        for (var group of groups) {
+            total += group.items.reduce((sum, item) => sum + item[field], 0);
+        }
+    } else {
+        const items = list.option("items"); // or listInstance.getDataSource().items()
+        console.log("getListItemData", items);
+        total = items.reduce((sum, item) => sum + item[field], 0);
+    }
+    return total;
+}
+
+function getDataSum(items, field) {
+    console.log("getDataSum", items, field);
+    if (items.length == 0)
+        return 0;
+
+    var total = 0;
+    if (items[0].items != undefined) {
+        for (var group of items) {
+            total += group.items.reduce((sum, item) => sum + item[field], 0);
+        }
+    } else {
+        total = items.reduce((sum, item) => sum + item[field], 0);
+    }
+    return total;
+}
+
+function getDataViewConfig() {
+    let config = { Filters: dataViewConfig.filters, FromDate: dateRangeBox.fromDate.toISOString(), ToDate: dateRangeBox.toDate.toISOString() };
+    console.log("getDataViewConfig", config);
+    return config;
+}
+
+function appendCreateButtonAtPageTitle(e) {
+    $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
+    appendTopAddButtonToGrid({
+        containerId: "page-title-add-button", text: e.text, onClick: function () {
+            location.href = e.url;
+        }
+    });
+}
+
+function setupDataView(e) {
+    $("html").css("font-size", "12.4px");
+    $("html, body").css({ "height": "100%", "overflow": "hidden" });
+
+    dataViewConfig.Name = e.Name;
+    dataViewConfig.filters = e.filters;
+    dataViewConfig.extraParams = e.extraParams;
+    summaryItems = e.summaryItems;
+
+    const showsDateRangeButton = (e.useDateRange ?? true);
+    const showsFilterButton = dataViewConfig.filters.some(filter => !isExternalFilter(filter));
+    let pageHeaderContent = $("#page-header").children(0);
+
+    if (showsDateRangeButton || showsFilterButton) {
+        let divContainer = $(`<div id="data-filter" class="data-filter d-flex gap-3"></div>`).appendTo(pageHeaderContent);
+        if (showsDateRangeButton) {
+            $(`<div id="date-range-button" class="date-range-button"></div>`).appendTo(divContainer);
+            dateRangeBox = $("#date-range-button").dateRangeBox();
+        }
+        if (showsFilterButton) {
+            $(`<div id="filter-button"></div>`).appendTo(divContainer);
+            filterBox = $("#filter-button").filterBox();
+        }
+    }
+
+    if (summaryItems.length > 0) {
+        let summarySection = $(`<div class="summary-section"></div>`).appendTo(pageHeaderContent);
+        for (var summaryItem of summaryItems) {
+            $(`<div class="summary-item">
+                <div class="summary-item-title">${summaryItem.title}</div>
+                <div id="total-quantity" class="summary-item-value">${summaryItem.unit}</div>
+            </div>`).appendTo(summarySection);
+        }
+    }
+
+    setupDataViewTabs();
+
+    dataViewConfig.headers = e.headers;
+    if (dataViewConfig.headers != undefined && dataViewConfig.headers.length > 0) {
+        let divHeader = $(`<div class='columns-header mt-3'>`).appendTo(pageHeaderContent);
+        for (var i = 0; i < dataViewConfig.headers.length; i++) {
+            let header = dataViewConfig.headers[i];
+            let divHeaderItem = $(`<div class='d-flex align-items-center'>${header.Title}</div>`);
+            if (header.Sortable ?? false) {
+                if (header.IsSelected) {
+                    $(`<i class='dx-icon-arrow${header.SortDesc ? "down" : "up"} ms-2'></i>`).appendTo(divHeaderItem);
+                }
+                divHeaderItem = $(`<a id='column-header-${i}' class='text-link' href='#' onClick='toggleHeaderSort(${i})'>`).append(divHeaderItem);
+            }
+            divHeaderItem.appendTo(divHeader);
+        }
+        pageHeaderContent.css("padding-bottom", 0);
+    }
+
+    $(`<div id="main-list"></div>`).appendTo($("#main-content"));
+
+    setupCommonList(e);
+    updateContentHeights();
+}
+
+function toggleHeaderSort(index) {
+    console.log("toggleHeaderSort", index);
+    for (var i = 0; i < dataViewConfig.headers.length; i++) {
+        let header = dataViewConfig.headers[i];
+        if (header.Sortable ?? false) {
+            let icon = $(`#column-header-${i} i`);
+            icon.removeClass("dx-icon-arrowup");
+            icon.removeClass("dx-icon-arrowdown");
+            if (i == index) {
+                header.SortDesc = !header.SortDesc;
+                if (header.SortDesc) {
+                    icon.addClass("dx-icon-arrowdown");
+                } else {
+                    icon.addClass("dx-icon-arrowup");
+                }
+            }
+        }
+    }
+    reloadList();
+}
+
+function setupDataViewTabs() {
+    for (var i = 0; i < dataViewConfig.filters.length; i++) {
+        let filter = dataViewConfig.filters[i];
+        if (filter.displayAsTabs ?? false) {
+            let isLightTab = (filter.tabStyle ?? 0) == 1;
+            let divTabs = $(`<div id='data-view-tab-${filter.Name}' class='mt-3${isLightTab ? " light-tab" : ""}'></div>`).appendTo($("#page-header").children()[0]);
+
+            let tabConfig = {
+                rtlEnabled: false, selectedIndex: 0, showNavButtons: false,
+                dataSource: filter.Values.map(item => ({ id: item.Id, text: item.Name })),
+                onSelectionChanged: function (e) {
+                    const selectedItems = e.component.option("selectedItemKeys");
+                    const selectedIds = selectedItems.map(item => item.id);
+                    const filterName = e.element.attr("id").replace("data-view-tab-", "");
+                    console.log("currentIndex", e.element, filterName, selectedItems, selectedIds);
+                    updateDataViewFilterValues(filterName, selectedIds);
+                }
+            };
+
+            if (!isLightTab) {
+                tabConfig.width = "auto";
+            }
+
+            const tabs = divTabs.dxTabs(tabConfig).dxTabs('instance');
+
+            $("#page-header").children(0).css({"padding-bottom": "4px"});
+        }
+    }
+}
+
+function updateDataViewFilterValues(filterName, values) {
+    for (var i = 0; i < dataViewConfig.filters.length; i++) {
+        console.log("updateDataViewFilterValues", dataViewConfig.filters[i].Name, filterName);
+
+        if (dataViewConfig.filters[i].Name === filterName) {
+            dataViewConfig.filters[i].SelectedValues = values;
+            reloadList();
+            break;
+        }
+    }
+}
+
+var getDataViewUrl = "";
+
+function setupCommonList(e) {
+    const store = DevExpress.data.AspNet.createStore({
+        key: 'Id',
+        loadUrl: getDataViewUrl,
+        loadMethod: 'POST',
+        // loadParams: { // Truyền function để DevExtreme tự gọi lại mỗi khi load dữ liệu
+        // customerIds: () => customerIds,
+        // paymentStatuses: () => selectedPaymentStatuses,
+        // fromDate: () => dateRangeBox.fromDate.toISOString(),
+        // toDate: () => dateRangeBox.toDate.toISOString()
+        // },
+        onBeforeSend: function (method, ajaxOptions) {
+            if (method === "load") {
+                // console.log("ajaxOptions.data", ajaxOptions.data);
+                ajaxOptions.contentType = "application/json";
+
+                let loadOptions = {};
+                for (var key of Object.keys(ajaxOptions.data)) {
+                    loadOptions[key] = JSON.parse(ajaxOptions.data[key]);
+                }
+
+                // console.log("loadOptions", loadOptions);
+
+                // Merge DevExtreme's loadOptions (paging, sorting, filtering) with your complex object
+                const payload = {
+                    loadOptions: loadOptions,
+                    config: dataViewConfig
+                };
+                // console.log("payload", payload);
+                ajaxOptions.data = JSON.stringify(payload);
+                // ajaxOptions.data = JSON.stringify(getDataViewConfig());
+                // console.log("ajaxOptions.data", ajaxOptions.data);
+            }
+        },
+        onLoaded: function (result) {
+            // console.log("onLoaded", result);
+            updateTotal(result);
+        }
+    });
+
+    let dataSourceConfig = {
+        store, paginate: false
+        // pageSize: 1,
+        // sort: 'Date', filter: ['UnitPrice', '>', 15],
+    };
+
+    let groupConfig = e.group ?? { selector: 'Date', desc: true };
+    const hasGroup = Object.keys(groupConfig).length > 0;
+    if (hasGroup)
+        dataSourceConfig.group = groupConfig;
+
+    let sortConfig = e.sort ?? { selector: "Time", desc: true };
+    if (Object.keys(sortConfig).length > 0)
+        dataSourceConfig.sort = sortConfig;
+
+    const listData = new DevExpress.data.DataSource(dataSourceConfig);
+
+    // const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+    let listConfig = {
+        dataSource: listData, height: 600, grouped: hasGroup, collapsibleGroups: true, pageLoadMode: 'scrollBottom', group: 'Date',
+        // selectionMode: 'multiple', showSelectionControls: false,
+        itemTemplate: e.itemTemplate,
+        onSelectionChanged() {
+            let keys = listWidget.option('selectedItemKeys');
+            if (keys.length > 0)
+                location.href = cellLinkUrl + "?id=" + keys[0];
+        },
+    };
+
+    if (hasGroup) {
+        listConfig.groupTemplate = e.groupTemplate ?? function (data) {
+            // console.log("groupTemplate", data);
+            return $(`<div class='list-group'>${ddMMyyyyFrom(data.key)}</div>`);
+        };
+    }
+
+    mainList = $('#main-list').dxList(listConfig).dxList("instance");
+}
+
+function reloadList() {
+    onListLoad();
+    reloadListKeepScroll(mainList);
+}
+
+function updateTotal(items) {
+    let summaryItemValueDivs = $(".summary-item-value");
+    for (var i = 0; i < summaryItems.length; i++) {
+        let summaryItem = summaryItems[i];
+        let total = getDataSum(items, summaryItem.field);
+        $(summaryItemValueDivs[i]).text(`${numberFormatter.format(total)} ${summaryItem.unit}`);
+    }
+}
+
+function setSummaryTitle(title, index) {
+    $($(".summary-item-title")[index]).text(title);
+}
+
+function editListItemDateTime(id, targetIdField) {
+    var data = getListItemData(mainList, id);
+    console.log("editListItemDateTime", data);
+    const targetId = (targetIdField != undefined ? data[targetIdField] : id);
+
+    showInputDateTimePopup({ dataId: targetId, date: new Date(data.Date), time: data.Time });
+}
+
+function deleteListItem(id) {
+    var data = getListItemData(mainList, id);
+    console.log("deleteListItem", data);
+    const name = data.Name ?? "dữ liệu";
+
+    DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn xóa ${name}?</i>`, "Xác nhận").then(function (dialogResult) {
+        if (dialogResult) {
+            $.ajax({
+                url: deleteUrl,
+                method: "POST",
+                "data": data,
+                success: function (result) {
+                    reloadData();
+                },
+                error: handleAjaxError
+            });
+        }
+    });
+}
+
+function showDetailScreen() {
+    isShowingDetail = true;
+    $("#top-bar").css("display", "none");
+    let pageHeader = $("#page-header");
+    pageHeader.css({ "top": 0 });
+
+    let pageHeaderContent = pageHeader.children(0);
+    pageHeaderContent.css({ "padding-top": 0 });
+
+    let pageTitleContainer = $("#page-title-container");
+    pageTitleContainer.css({ "background-color": "var(--common-color-main)", "color": "white", "padding": "4px 16px" });
+
+    let pageTitle = $("#page-title");
+    pageTitle.css({ "font-size": "1.4rem", "font-weight": "600", "margin-left": "8px" });
+
+    $("#main-content").css({ "top": "50px", "bottom": "0" });
+
+    $("#footer-menu").css("display", "none");
 }

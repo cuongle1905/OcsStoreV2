@@ -9,17 +9,19 @@ namespace OcsStore.Pages
 {
     public class BillingDetailModel : PageModel
     {
-        private BillingController _billingController;
-        public List<Customer> Customers = new List<Customer>();
+        private DataController _dataController;
+        [FromQuery(Name = "customer")]
+        public int CustomerId { get; set; }
+        public Customer Customer;
 
-        public BillingDetailModel(BillingController billingController)
+        public BillingDetailModel(DataController dataController)
         {
-            _billingController = billingController;
+            _dataController = dataController;
         }
 
         public void OnGet()
         {
-            Customers = _billingController.GetCustomers();
+            Customer = _dataController.GetCustomer(CustomerId);
         }
     }
 }

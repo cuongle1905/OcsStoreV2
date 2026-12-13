@@ -15,6 +15,7 @@ namespace OcsStore.Models
         public DateTime ToDate { get; set; }
         public DataFilter[] Filters { get; set; }
         public DataHeader[] Headers { get; set; }
+        public Dictionary<string, object> ExtraParams { get; set; }
     }
 
     public class  DataFilter
