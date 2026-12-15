@@ -65,7 +65,7 @@
 }
 
 .dx-button-has-text .dx-button-content {
-    padding: 0.6rem 1rem;
+    padding: 0.5rem 1rem;
 }
 
 .dx-popup-content {
@@ -467,4 +467,8 @@
 
 .dx-list {
     font-weight: 600;
+}
+
+.dx-toolbar-label .dx-toolbar-item-content > div {
+    white-space: normal;
 }

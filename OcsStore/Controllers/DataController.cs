@@ -129,6 +129,42 @@ namespace OcsStore.Controllers
         }
 
         [HttpPost]
+        public IActionResult UpdateDateTime(int id, DateTime date, string time, string target)
+        {
+            date = TimeZoneInfo.ConvertTimeFromUtc(date, TimeZoneInfo.Local);
+            date = new DateTime(date.Year, date.Month, date.Day);
+
+            if (target == "BillPayment")
+                return SaveBillPayment(id, date, time);
+            if (target == "CustomerPayment")
+                return SaveCustomerPayment(id, date, time);
+
+            return Ok();
+        }
+
+        public IActionResult SaveCustomerPayment(int id, DateTime date, string time)
+        {
+            var bills = _context.Bills.Where(i => !i.Deleted && !(i.Paid ?? false) && i.Customer == id).ToArray();
+            var userId = Session.UserId(Request);
+            foreach (Bill bill in bills)
+            {
+                DBBilling.CreatePayment(_context, bill, userId, date, time);
+            }
+            return Ok();
+        }
+
+        public IActionResult SaveBillPayment(int id, DateTime date, string time)
+        {
+            var bill = _context.Bills.Where(i => !i.Deleted && !(i.Paid ?? false) && i.Id == id).FirstOrDefault();
+            var userId = Session.UserId(Request);
+            if (bill != null)
+            {
+                DBBilling.CreatePayment(_context, bill, userId, date, time);
+            }
+            return Ok();
+        }
+
+        [HttpPost]
         public IActionResult GetDataView([FromBody]DataViewPayload payload)
         {
             var data = _context.BillViews;

@@ -19,15 +19,16 @@
     long selectedDate = 0;
     if (long.TryParse(Context.Request.Query["Date"], out long result))
         selectedDate = result;
-
-    long unixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-
+        
+    long unixSeconds = Context.Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Context.Request);
+    
     // int loginSession = Session.LoginSession(Context.Request);
     if (!hasToken && (Context.Request.Path != "/" && Context.Request.Path != "/index"))
     {
         Context.Response.Redirect("/");
     }
-    // else if (Context.Request.GetDisplayUrl().Contains("localhost"))
+    // else 
+    // if (Context.Request.GetDisplayUrl().Contains("localhost"))
     // {
     //     loginSession++;
     //     Session.SetLoginSession(Context.Request, loginSession);
@@ -76,6 +77,7 @@
     }
 }
 <head>
+    <base href="~/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -112,12 +114,14 @@
 
     <script src="~/js/common.js?v@(unixSeconds)"></script>
     <script src="~/js/controls.js?v@(unixSeconds)"></script>
+    <script src="~/js/billing.js?v@(unixSeconds)"></script>
 
     <link rel="preconnect" href="https://rsms.me/">
     <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
     
     @RenderSection("HeadSection", false)
 </head>
+
 <body spellcheck="false">
     <script>
         /// <reference path="../../wwwroot/js/common.js" />
@@ -130,10 +134,10 @@
         selectedDate = (selectedDateValue > 100000 ? new Date(selectedDateValue) : new Date());
         goBackUrl = "/@(sourceUrl)";
         getDataViewUrl = '@Url.Action("GetDataView", "Data")';
+        editDateTimeUrl = '@Url.Action("UpdateDateTime", "Data")';
         
-        function showHideMenu() {
-            isShowingMobileMenu = !isShowingMobileMenu;
-            $("#menu-popup").css("visibility", isShowingMobileMenu ? "visible" : "hidden");
+        function showMenu() {
+            $("#menu-popup-container").css("visibility", "visible");
         }
 
         function goBack() {
@@ -205,7 +209,7 @@
         }
 
         function logout() {
-            DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn muốn Logout?</i>", "Xác nhận").then(function(dialogResult) {
+            DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn muốn Logout?</i>", "Xác nhận").then(function (dialogResult) {
                 if (dialogResult) {
                     $.ajax({
                         url: '@Url.Action("Logout", "Token")',
@@ -230,64 +234,55 @@
                 expandCollapseData();
             }
         }
-
     </script>
-    <div id="top-bar">
-        <div id="top-bar-content" class="mobile-content d-flex align-items-center p-2">
-            <img src="/images/coffee-bean-blue.png" />
-            <span class="fw-800 flex-fill">UNI COFFEE</span>
+    <div id="mobile-page">
+        <div id="page-header">
+            <div id="top-bar" class="d-flex align-items-center p-2">
+                <img src="/images/coffee-bean-blue.png" />
+                <span class="fw-800 flex-fill">UNI COFFEE</span>
 
-            @if (hasToken && menuItems.Count > maxNumberOfFooterItems)
-            {
-                <a id="menu-button" href="#" class="text-link" onclick="showHideMenu()">
-                    <div class="blue">
-                        <span style="font-size: 1rem; margin-right: 0.4rem;">Danh mục</span><i class="bi bi-grid"></i>
-                    </div>
-                </a>
-            }
-        </div>
-    </div>
-    @if (hasToken)
-    {
-        <div id="page-header" style="height: 50px">
-            <div class="mobile-content" style="padding-top: 12px; padding-bottom: 12px;">
-                <div id="page-title-container" class="d-flex align-items-center" style="padding: 0 12px 12px">
-                    <a id="go-back" class="back-arrow" href="#"><i class="icon-arrow-left"></i></a>
-                    <div id="page-title" class="flex-fill">
-                        UNI COFFEE
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        int menuIndex = 0;
-        string href = Context.Request.Path.ToString().ToLower().Replace("/index", "/").Replace("/new?", "?").Replace("/stockcard", "/stock").Replace("/items", "/datamanagement");
-        Console.WriteLine(href);
-
-        <div id="footer-menu">
-            <div id="menu-content" class="mobile-content">
-                @while (menuIndex < maxNumberOfFooterItems && menuIndex < menuItems.Count)
+                @if (hasToken && menuItems.Count > maxNumberOfFooterItems)
                 {
-                    MenuItem menuItem = menuItems[menuIndex];
-                    bool isActiveLink = (menuItem.Link == "/" && href.Length <= 1) || (menuItem.Link != "/" && href.Contains(menuItem.Link));
-                    bool isLogout = (menuItem.Text == "Logout");
-
-                    <a class="footer-menu-link @(isActiveLink ? "footer-menu-link-active" : "") text-link" href='@(menuItem.Link)' onclick="@(isLogout ? "logout()" : "")">
-                        <div class="footer-menu-item">
-                            <i class="@(menuItem.Icon)"></i>
-                            <div class="footer-menu-item-text">@(menuItem.Text)</div>
-                        </div>
-                    </a>
-                    menuIndex++;
+                    <div id="menu-button" class="blue" onclick="showMenu()">
+                        <span style="font-size: 1rem; margin-right: 8px;">Danh mục</span><i class="bi bi-grid"></i>
+                    </div>
                 }
             </div>
+            <div id="page-title-container" class="d-flex align-items-center" style="padding: 12px 16px">
+                <a id="go-back" class="back-arrow" href="#"><i class="icon-arrow-left"></i></a>
+                <div id="page-title" class="flex-fill"></div>
+            </div>
         </div>
-
-        if (menuIndex < menuItems.Count)
+        
+        @if (hasToken)
         {
-            <div id="menu-popup">
-                <div class="mobile-content">
-                    <div id="menu-popup-content">
+            int menuIndex = 0;
+            string href = Context.Request.Path.ToString().ToLower().Replace("/index", "/").Replace("/new?", "?").Replace("/stockcard", "/stock").Replace("/items", "/datamanagement");
+            Console.WriteLine(href);
+
+            <div id="page-footer">
+                <div id="footer-menu">
+                    @while (menuIndex < maxNumberOfFooterItems && menuIndex < menuItems.Count)
+                    {
+                        MenuItem menuItem = menuItems[menuIndex];
+                        bool isActiveLink = (menuItem.Link == "/" && href.Length <= 1) || (menuItem.Link != "/" && href.Contains(menuItem.Link));
+                        bool isLogout = (menuItem.Text == "Logout");
+
+                        <a class="footer-menu-link @(isActiveLink ? "footer-menu-link-active" : "") text-link" href='@(menuItem.Link)' onclick="@(isLogout ? "logout()" : "")">
+                            <div class="footer-menu-item">
+                                <i class="@(menuItem.Icon)"></i>
+                                <div class="footer-menu-item-text">@(menuItem.Text)</div>
+                            </div>
+                        </a>
+                        menuIndex++;
+                    }
+                </div>
+            </div>
+
+            if (menuIndex < menuItems.Count)
+            {
+                <div id="menu-popup-container">
+                    <div id="menu-popup">
                         @while (menuIndex < menuItems.Count)
                         {
                             MenuItem menuItem = menuItems[menuIndex];
@@ -305,24 +300,35 @@
                         }
                     </div>
                 </div>
-            </div>
-        }
-    }
-    <main id="main-content" class="mobile-content">
-        @RenderBody()
-    </main>
-    <script>
-        $(function () {
-            $("#page-title").html(pageTitle);
-
-            if (goBackUrl != "/") {
-                $("#go-back").attr("href", goBackUrl);
-                showDetailScreen();
-            } else {
-                $("#go-back").css("display", "none");
             }
-
-        });
-    </script>
+        }
+        <main id="main-content">
+            @RenderBody()
+        </main>
+    </div>
 </body>
 </html>
+
+<script>
+    $(function () {
+        if (isLightPageHeader) {
+            $("#top-bar").css({ "background-color": "white", "color": "#333" });
+        }
+        $("#page-title").html(pageTitle);
+
+        console.log("goBackUrl", goBackUrl);
+        if (goBackUrl != "/") {
+            $("#go-back").attr("href", goBackUrl);
+            showDetailScreen();
+        } else {
+            $("#go-back").css("display", "none");
+        }
+
+        $("#menu-popup-container").on('click', function(event) {
+            // If the target isn't the menu, the button, or a descendant of either
+            if (!$(event.target).closest($('#menu-popup')).length) {
+                $("#menu-popup-container").css("visibility", "hidden");
+            }
+        });
+    });
+</script>

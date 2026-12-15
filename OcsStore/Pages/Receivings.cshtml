@@ -37,6 +37,7 @@
             Name: "Receivings",
             filters: [{ Name: "items", Title: "Thành phẩm", Values: items, SearchEnabled: true, SelectedValues: [] }],
             summaryItems: [{ title: "Tổng khối lượng", field: "Quantity", unit: "kg" }, { title: "Tổng thành tiền", field: "Value", unit: "đ" }],
+            listMarginTop: "8px",
             itemTemplate: function (data) {
                 let div = $(`<div>
                             <div class='d-flex fs-12 fw-800'>
@@ -44,7 +45,7 @@
                                 <div class='ms-auto'>${numberFormatter1.format(data.Value)}<span class='ms-1'>đ</span></div>
                             </div>
                             <div class='d-flex mt-1 align-items-center gray'>
-                                <a href="#" class="text-link" onClick='editListItemDateTime(${data.Id}, "Receiving")'> ${data.Time} </a>
+                                <span onClick='editListItemDateTime(${data.Id}, "Receiving")'> ${data.Time} </span>
                                 <span class='mx-2'>•</span>
                                 <span class=''>${numberFormatter1.format(data.Quantity)}</span><span class='ms-1'>${data.UnitName}</span>
                                 <i class="icon-x mx-1 fs-08"></i>
@@ -52,7 +53,7 @@
                             </div>
                         </div>`);
                 if (data.AllowDelete) {
-                    $(`<a href="#" onClick="deleteListItem(${data.Id})"><i class="icon-trash link-icon ms-2 fs-12 red fw-400"></i></a>`).appendTo(div.children()[0]);
+                    $(`<i class="icon-trash link-icon ms-2 fs-12 red fw-400" onClick="deleteListItem(${data.Id})"></i>`).appendTo(div.children()[0]);
                 }
                 return div;
             }

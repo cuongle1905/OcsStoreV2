@@ -103,12 +103,12 @@ namespace OcsStore.Controllers
         }
 
         [HttpPost]
-        public IActionResult SaveCustomerPayment(int customerId, DateTime date, string time)
+        public IActionResult SaveCustomerPayment(int id, DateTime date, string time)
         {
             date = TimeZoneInfo.ConvertTimeFromUtc(date, TimeZoneInfo.Local);
             date = new DateTime(date.Year, date.Month, date.Day);
 
-            var bills = _context.Bills.Where(i => !i.Deleted && !(i.Paid ?? false) && i.Customer == customerId).ToArray();
+            var bills = _context.Bills.Where(i => !i.Deleted && !(i.Paid ?? false) && i.Customer == id).ToArray();
             var userId = Session.UserId(Request);
             foreach (Bill bill in bills)
             {

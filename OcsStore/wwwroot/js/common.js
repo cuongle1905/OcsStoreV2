@@ -58,24 +58,24 @@ Date.prototype.addDays = function (days) {
 
 var True = true;
 var False = false;
+var isLightPageHeader = false;
 var isShowingDetail = false;
 var isAdmin = false;
 var itemGroupId = 0;
 var customerId = 0;
 const defaultDateRange = { fromDate: (new Date()).firstDateOfMonth(), toDate: (new Date()).firstDateOfMonth().endDateOfMonth() };
 var isShowingUserMenu = false;
-var isShowingMobileMenu = false;
 var pageTitle = "";
 var goBackUrl = "/";
 var isDataExpanded = false;
-goBackAfterSaving = false;
+var goBackAfterSaving = false;
 const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const numberFormatter1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 var selectedDateValue = 0;
 var selectedDate = new Date();
 var dateRangeBox = defaultDateRange;
 var filterBox = function () { };
-var mainList = $("<div>");
+var mainList;
 var dataViewConfig = {
     Name: "", FromDate: defaultDateRange.fromDate, ToDate: defaultDateRange.toDate,
     filters: [{ Name: "customers", Title: "Khách hàng", Values: [], SearchEnabled: true, SelectedValues: [] }, { Name: "paymentStatus", Title: "Thanh toán", Values: [], SelectedValues: [] }],
@@ -426,6 +426,9 @@ function showInputDateTimePopup(e) {
         $("body").append(popupContainer);
     }
     inputDateTimeValues.id = e.dataId;
+    if (e.target != undefined)
+        inputDateTimeValues.target = e.target;
+
     inputDateTimePopup = $("#input-date-time-popup").dxPopup({
         width: "auto", height: "auto", visible: true, dragEnabled: true, hideOnOutsideClick: true, showTitle: true, title: e.title ?? "Sửa ngày giờ",
         position: { my: "center", at: "center", of: "window", offset: { x: 0, y: -10 } },
@@ -450,7 +453,7 @@ function showInputDateTimePopup(e) {
                     if (e.updateInputDateTime != undefined)
                         e.updateInputDateTime();
                     else
-                        updateInputDateTime();
+                        updateInputDateTime(e.updateDateTimeUrl);
                 }
             }
         }]
@@ -459,12 +462,13 @@ function showInputDateTimePopup(e) {
     inputDateTimePopup.show();
 }
 
-function updateInputDateTime() {
+function updateInputDateTime(updateDateTimeUrl) {
     inputDateTimeValues.date = $("#input-date-time-popup-date-box").dxDateBox("instance").option("value").toISOString();
     inputDateTimeValues.time = $("#input-date-time-popup-time-box").dxDateBox("instance").option("text");
-    console.log("updateInputDateTime", inputDateTimeValues);
+    let url = updateDateTimeUrl ?? editDateTimeUrl;
+    console.log("updateInputDateTime", url, inputDateTimeValues);
     $.ajax({
-        url: editDateTimeUrl, method: "POST", "data": inputDateTimeValues,
+        url: url, method: "POST", "data": inputDateTimeValues,
         success: function (result) {
             inputDateTimePopup.hide();
             $("#input-date-time-popup").html("");
@@ -481,8 +485,8 @@ function appendButton(e) {
     div.dxButton({
         text: e.text,
         width: e.width,
-        type: e.type,
-        stylingMode: e.style,
+        type: e.type ?? "default",
+        stylingMode: e.style ?? "contained",
         icon: e.icon,
         onClick: e.onClick
     });
@@ -735,8 +739,6 @@ function checkSameRowDataKeys(rowData1, rowData2) {
     }
     return true;
 }
-
-var goBackAfterSaving = false;
 
 function save() {
     let grid = $("#main-grid").dxDataGrid("instance");
@@ -1469,14 +1471,17 @@ function onDateRangeOptionChanged(e) {
 
 function updateContentHeights() {
     setTimeout(() => {
-        let headerContent = $("#page-header").children()[0];
-        let headerHeight = headerContent.offsetHeight;
-        console.log("headerHeight", headerHeight);
+        let headerHeight = $("#page-header")[0].offsetHeight;
+        let footerHeight = $("#page-footer")[0].offsetHeight;
+        console.log("headerHeight", headerHeight, "footerHeight", footerHeight);
 
-        $("#page-header").css("height", `${headerHeight}px`);
-        $("#main-content").css("top", `${headerHeight + (isShowingDetail ? 0 : 40)}px`);
+        $("#main-content").css("top", `${headerHeight}px`);
+        $("#main-content").css("bottom", `${footerHeight}px`);
 
-        let listHeight = $("#main-content")[0].offsetHeight - 10;
+        let listTop = parseFloat(mainList.element().css("margin-top"));
+        console.log("listTop", listTop);
+
+        let listHeight = $("#main-content")[0].offsetHeight - listTop;
         console.log("listHeight", listHeight);
         // $("#main-list").css("height", `${listHeight}px`);
         mainList.option("height", listHeight);
@@ -1913,7 +1918,7 @@ function getDataViewConfig() {
 function appendCreateButtonAtPageTitle(e) {
     $("<div id='page-title-add-button'></div>").appendTo($("#page-title").parent());
     appendTopAddButtonToGrid({
-        containerId: "page-title-add-button", text: e.text, onClick: function () {
+        containerId: "page-title-add-button", text: e.text, onClick: e.onClick ?? function () {
             location.href = e.url;
         }
     });
@@ -1930,10 +1935,10 @@ function setupDataView(e) {
 
     const showsDateRangeButton = (e.useDateRange ?? true);
     const showsFilterButton = dataViewConfig.filters.some(filter => !isExternalFilter(filter));
-    let pageHeaderContent = $("#page-header").children(0);
+    let pageHeader = $("#page-header");
 
     if (showsDateRangeButton || showsFilterButton) {
-        let divContainer = $(`<div id="data-filter" class="data-filter d-flex gap-3"></div>`).appendTo(pageHeaderContent);
+        let divContainer = $(`<div id="data-filter" class="data-filter d-flex gap-3"></div>`).appendTo(pageHeader);
         if (showsDateRangeButton) {
             $(`<div id="date-range-button" class="date-range-button"></div>`).appendTo(divContainer);
             dateRangeBox = $("#date-range-button").dateRangeBox();
@@ -1945,7 +1950,7 @@ function setupDataView(e) {
     }
 
     if (summaryItems.length > 0) {
-        let summarySection = $(`<div class="summary-section"></div>`).appendTo(pageHeaderContent);
+        let summarySection = $(`<div class="summary-section"></div>`).appendTo(pageHeader);
         for (var summaryItem of summaryItems) {
             $(`<div class="summary-item">
                 <div class="summary-item-title">${summaryItem.title}</div>
@@ -1958,7 +1963,7 @@ function setupDataView(e) {
 
     dataViewConfig.headers = e.headers;
     if (dataViewConfig.headers != undefined && dataViewConfig.headers.length > 0) {
-        let divHeader = $(`<div class='columns-header mt-3'>`).appendTo(pageHeaderContent);
+        let divHeader = $(`<div class='columns-header mt-3'>`).appendTo(pageHeader);
         for (var i = 0; i < dataViewConfig.headers.length; i++) {
             let header = dataViewConfig.headers[i];
             let divHeaderItem = $(`<div class='d-flex align-items-center'>${header.Title}</div>`);
@@ -1970,7 +1975,7 @@ function setupDataView(e) {
             }
             divHeaderItem.appendTo(divHeader);
         }
-        pageHeaderContent.css("padding-bottom", 0);
+        pageHeader.css("padding-bottom", 0);
     }
 
     $(`<div id="main-list"></div>`).appendTo($("#main-content"));
@@ -2005,7 +2010,7 @@ function setupDataViewTabs() {
         let filter = dataViewConfig.filters[i];
         if (filter.displayAsTabs ?? false) {
             let isLightTab = (filter.tabStyle ?? 0) == 1;
-            let divTabs = $(`<div id='data-view-tab-${filter.Name}' class='mt-3${isLightTab ? " light-tab" : ""}'></div>`).appendTo($("#page-header").children()[0]);
+            let divTabs = $(`<div id='data-view-tab-${filter.Name}' class='mt-3${isLightTab ? " light-tab" : ""}'></div>`).appendTo($("#page-header"));
 
             let tabConfig = {
                 rtlEnabled: false, selectedIndex: 0, showNavButtons: false,
@@ -2025,7 +2030,7 @@ function setupDataViewTabs() {
 
             const tabs = divTabs.dxTabs(tabConfig).dxTabs('instance');
 
-            $("#page-header").children(0).css({"padding-bottom": "4px"});
+            $("#page-header").css({"padding-bottom": "4px"});
         }
     }
 }
@@ -2122,6 +2127,10 @@ function setupCommonList(e) {
     }
 
     mainList = $('#main-list').dxList(listConfig).dxList("instance");
+
+    console.log("e.listMarginTop", e.listMarginTop);
+    if (e.listMarginTop != undefined)
+        $('#main-list').css("margin-top", e.listMarginTop);
 }
 
 function reloadList() {
@@ -2140,6 +2149,10 @@ function updateTotal(items) {
 
 function setSummaryTitle(title, index) {
     $($(".summary-item-title")[index]).text(title);
+}
+
+function getSummaryValue(index) {
+    return $($(".summary-item-value")[index]).text();
 }
 
 function editListItemDateTime(id, targetIdField) {
@@ -2171,21 +2184,26 @@ function deleteListItem(id) {
 }
 
 function showDetailScreen() {
+    console.log("showDetailScreen");
     isShowingDetail = true;
-    $("#top-bar").css("display", "none");
+
+    $("#top-bar").remove();
+
     let pageHeader = $("#page-header");
     pageHeader.css({ "top": 0 });
-
-    let pageHeaderContent = pageHeader.children(0);
-    pageHeaderContent.css({ "padding-top": 0 });
+    pageHeader.css({ "padding-top": 0 });
 
     let pageTitleContainer = $("#page-title-container");
-    pageTitleContainer.css({ "background-color": "var(--common-color-main)", "color": "white", "padding": "4px 16px" });
+    if (!isLightPageHeader) {
+        pageTitleContainer.css({ "background-color": "var(--common-color-main)", "color": "white", "padding": "4px 16px" });
+    } else {
+        pageTitleContainer.css({ "padding": "8px 16px" });
+    }
 
     let pageTitle = $("#page-title");
     pageTitle.css({ "font-size": "1.4rem", "font-weight": "600", "margin-left": "8px" });
 
     $("#main-content").css({ "top": "50px", "bottom": "0" });
 
-    $("#footer-menu").css("display", "none");
+    $("#footer-menu").remove();
 }

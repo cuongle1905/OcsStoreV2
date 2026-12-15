@@ -198,6 +198,29 @@ namespace OcsStore
             }
         }
 
+        public static void DeletePayment(MyDbContext _context, int paymentId)
+        {
+            DeleteCustomerTransactionForPayment(_context, paymentId);
+
+            var payment = _context.Payments.FirstOrDefault(i => i.Id == paymentId);
+            _context.Payments.Remove(payment);
+
+            var paymentDetails = _context.PaymentDetails.Where(i => i.Payment == paymentId).ToArray();
+            _context.PaymentDetails.RemoveRange(paymentDetails);
+            foreach (var detail in paymentDetails)
+            {
+                var bill = _context.Bills.FirstOrDefault(i => i.Id == detail.Bill);
+                if (bill != null)
+                {
+                    bill.Paid = false;
+                    bill.DatePaid = null;
+                    bill.TimePaid = null;
+                    bill.UserPaid = null;
+                    _context.Bills.Update(bill);
+                }
+            }
+        }
+
         public static void DeleteCustomerTransactionForBill(MyDbContext _context, int billId)
         {
             var transaction = _context.CustomerTransactions.FirstOrDefault(i => i.Type == CustomerTransactionType.Bill && i.MainId == billId);

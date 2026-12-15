@@ -439,9 +439,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.CustomerName)
                 .IsRequired()
                 .HasMaxLength(100)
-                .HasColumnName("customer_name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
+                .HasColumnName("customer_name");
             entity.Property(e => e.CustomerPhone)
                 .HasMaxLength(15)
                 .HasColumnName("customer_phone");
@@ -460,11 +458,9 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Deleted).HasColumnName("deleted");
             entity.Property(e => e.Desc)
                 .IsRequired()
-                .HasMaxLength(226)
+                .HasMaxLength(228)
                 .HasDefaultValueSql("''")
-                .HasColumnName("desc")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
+                .HasColumnName("desc");
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.Note)
                 .HasMaxLength(200)
@@ -545,6 +541,9 @@ public partial class MyDbContext : DbContext
                 .HasColumnName("address")
                 .UseCollation("utf8mb3_general_ci")
                 .HasCharSet("utf8mb3");
+            entity.Property(e => e.ContactPerson)
+                .HasMaxLength(45)
+                .HasColumnName("contact_person");
             entity.Property(e => e.Debt)
                 .HasPrecision(15)
                 .HasColumnName("debt");
@@ -557,9 +556,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Name)
                 .IsRequired()
                 .HasMaxLength(100)
-                .HasColumnName("name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
+                .HasColumnName("name");
             entity.Property(e => e.Note)
                 .HasMaxLength(200)
                 .HasColumnName("note")
@@ -583,9 +580,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Name)
                 .IsRequired()
                 .HasMaxLength(100)
-                .HasColumnName("name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
+                .HasColumnName("name");
         });
 
         modelBuilder.Entity<CustomerDebtView>(entity =>
@@ -627,9 +622,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Name)
                 .IsRequired()
                 .HasMaxLength(100)
-                .HasColumnName("name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
+                .HasColumnName("name");
             entity.Property(e => e.Note)
                 .HasMaxLength(200)
                 .HasColumnName("note")
@@ -730,9 +723,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Name)
                 .IsRequired()
                 .HasMaxLength(100)
-                .HasColumnName("name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
+                .HasColumnName("name");
             entity.Property(e => e.Note)
                 .HasMaxLength(200)
                 .HasColumnName("note")
@@ -1641,9 +1632,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.CustomerName)
                 .IsRequired()
                 .HasMaxLength(100)
-                .HasColumnName("customer_name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
+                .HasColumnName("customer_name");
             entity.Property(e => e.Date).HasColumnName("date");
             entity.Property(e => e.Time)
                 .IsRequired()
@@ -2105,7 +2094,7 @@ public partial class MyDbContext : DbContext
                 .HasDefaultValueSql("''")
                 .HasColumnName("user_name");
             entity.Property(e => e.Value)
-                .HasPrecision(22, 6)
+                .HasPrecision(18, 2)
                 .HasColumnName("value");
         });
 

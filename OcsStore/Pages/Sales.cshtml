@@ -1,4 +1,5 @@
 ﻿@page "/sales"
+@using Microsoft.AspNetCore.Http.Extensions
 @using OcsStore.Models
 @model OcsStore.Pages.SalesModel
 @{
@@ -7,11 +8,17 @@
         Response.Redirect("/");
     }
     bool canManageSales = Session.HasPermission(Request, Permission.ManageSales);
+    long unixSeconds = Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Request);
+}
+
+@section HeadSection {
+    <script src="~/js/billing.js?v@(unixSeconds)"></script>
 }
 
 <script>
     pageTitle = "Bán hàng"
     cellLinkUrl = 'bill?sourceUrl=sales';
+    cancelBillPaymentUrl = '@Url.Action("CancelBillPayment", "Sales")';
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
     var canManageSales = @(canManageSales);
     var selectedBillId;
@@ -28,13 +35,15 @@
                 { title: "Tổng khối lượng", field: "TotalQtyPerBu", unit: "kg" },
                 { title: "Tổng thành tiền", field: "TotalValue", unit: "đ" }
             ],
+            listMarginTop: "8px",
             itemTemplate: function (data) {
                 const link = `${cellLinkUrl}&id=${data.Id}`;
+                const amount = numberFormatter.format(data.TotalValue);
                 return $(`<div>
                             <a href='${link}' class='text-link'>
                                 <div class='d-flex'>
                                     <div class='fs-12 fw-800'>${data.CustomerName}</div>
-                                    <div class='fs-12 fw-800 ms-auto'>${numberFormatter.format(data.TotalValue)}<span class='ms-1 text-decoration-underline'>đ</span></div>
+                                    <div class='fs-12 fw-800 ms-auto'>${amount}<span class='ms-1 text-decoration-underline'>đ</span></div>
                                 </div>
                             </a>
                             <div class='d-flex mt-2'>
@@ -45,12 +54,8 @@
                                     </div>
                                 </a>
                                 <div class='ms-auto text-end'>
-                                    <a href="#" class='text-link' onClick='editVAT(${data.Id})'>
-                                        <div class='pb-1'>VAT: ${data.VatPercent}%</div>
-                                    </a>
-                                    <a href='#' onClick='updatePayment(${data.Id}, ${!data.Paid}, "${data.CustomerName}");'>
-                                        <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
-                                    </a>
+                                    <div class='pb-1' onClick='editVAT(${data.Id})'>VAT: ${data.VatPercent}%</div>
+                                    <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}' onClick='updateBillPayment(${data.Id}, ${!data.Paid}, "${data.CustomerName} ${amount}đ");'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>
                                 </div>
                             </div>
                         </div>`);
@@ -86,27 +91,5 @@
             }
         });
         return true;
-    }
-
-    function updatePayment(billId, paid, customerName) {
-        console.log("updatePayment");
-        const action = (paid ? "" : " hủy");
-
-        DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn${action} thanh toán đơn hàng #${billId} ${customerName}?</i>`, "Xác nhận").then(function(dialogResult) {
-            if (dialogResult) {
-                $.ajax({
-                    url: '@Url.Action("UpdatePaid", "Sales")',
-                    method: "POST",
-                    data: { Id: billId, paid: paid },
-                    success: function (result) {
-                        reloadList();
-                    },
-                    error: function (xhr, status, error) {
-                        console.log("xhr", xhr, "status", status, "error", error);
-                        DevExpress.ui.dialog.alert("Có lỗi xảy ra. Vui lòng thử lại sau.", "Cảnh báo");
-                    }
-                });
-            }
-        });
     }
 </script>

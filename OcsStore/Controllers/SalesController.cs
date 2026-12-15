@@ -240,26 +240,27 @@ namespace OcsStore.Controllers
         }
 
         [HttpPost]
-        public IActionResult UpdatePaid(int id, bool paid)
+        public IActionResult CancelBillPayment(int id)
         {
             var bill = _context.Bills.FirstOrDefault(i => i.Id == id);
             if (bill != null)
             {
                 DBBilling.DeletePaymentForBill(_context, bill.Id);
-                if (paid)
-                {
-                    DBBilling.CreatePayment(_context, bill, Session.UserId(Request));
-                }
-                else
-                {
-                    bill.Paid = false;
-                    bill.DatePaid = null;
-                    bill.TimePaid = null;
-                    bill.UserPaid = null;
-                    _context.Bills.Update(bill);
-                    _context.SaveChanges();
-                }
+                bill.Paid = false;
+                bill.DatePaid = null;
+                bill.TimePaid = null;
+                bill.UserPaid = null;
+                _context.Bills.Update(bill);
+                _context.SaveChanges();
             }
+            return Ok();
+        }
+
+        [HttpPost]
+        public IActionResult CancelPayment(int id)
+        {
+            DBBilling.DeletePayment(_context, id);
+            _context.SaveChanges();
             return Ok();
         }
 

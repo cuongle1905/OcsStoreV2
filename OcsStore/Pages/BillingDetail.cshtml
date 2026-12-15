@@ -1,4 +1,5 @@
 ﻿@page
+@using Microsoft.AspNetCore.Http.Extensions
 @using OcsStore.Models
 @model OcsStore.Pages.BillingDetailModel
 @{
@@ -6,38 +7,18 @@
     {
         Response.Redirect("/");
     }
+    long unixSeconds = Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Request);
 }
-<style>
-</style>
-
-@* 
-@(
-Html.DevExtreme().DataGrid<CustomerTransactionView>()
-    .ID("main-grid")
-    .DataSource(d => d.Mvc().Controller("Billing").LoadAction("GetCustomerTransactionViews").LoadMethod("POST").Key("Id").LoadParams(new { CustomerId = new JS("function() { return customerId; }") }))
-    .RemoteOperations(false)
-    .ShowBorders(true)
-    .ShowRowLines(true)
-    .WordWrapEnabled(true)
-    .Sorting(s => s.Mode(GridSortingMode.None))
-    .OnContentReady("onGridContentReady")
-    .Columns(columns =>
-    {
-        columns.AddFor(m => m.Date).Caption("Ngày").Width(80).Alignment(HorizontalAlignment.Center).Format("dd/MM/yyyy").CellTemplate(new JS("billingCellTemplate"));
-        columns.AddFor(m => m.Time).Caption("Giờ").Width(42).Alignment(HorizontalAlignment.Center).CellTemplate(new JS("billingCellTemplate"));
-        columns.AddFor(m => m.Description).Caption("Mô tả").Width(80).Alignment(HorizontalAlignment.Left).CellTemplate(new JS("billingCellTemplate"));
-        columns.AddFor(m => m.Amount).Caption("Số tiền").Width(90).Alignment(HorizontalAlignment.Right).Format("#,##0").CellTemplate(new JS("billingCellTemplate"));
-        columns.AddFor(m => m.Debt).Caption("Công nợ").Width(90).Alignment(HorizontalAlignment.Right).Format("#,##0").CellTemplate(new JS("billingCellTemplate"));
-    })
-    .Editing(e => e.AllowUpdating(false))
-    .Paging(p => p.Enabled(false))
-) *@
+@section HeadSection {
+    <script src="~/js/billing.js?v@(unixSeconds)"></script>
+}
 
 <script>
     pageTitle = "Chi tiết công nợ";
     goBackUrl = `/billing`;
     var customerName = "@(Model.Customer.Name)";
-    editDateTimeUrl = '@Url.Action("EditPaymentTransactionDateTime", "Billing")';
+    // editDateTimeUrl = "@(Url.Action("EditPaymentTransactionDateTime", "Billing"))";
+    cancelPaymentUrl = '@Url.Action("CancelPayment", "Sales")';
 
     $(function () {
         displayHeaderInfo();
@@ -48,23 +29,35 @@ Html.DevExtreme().DataGrid<CustomerTransactionView>()
             extraParams: { CustomerId: customerId },
             summaryItems: [{ title: "Còn phải thu", field: "Amount", unit: "đ" }],
             itemTemplate: function (data) {
+                const isBill = data.Type == 1;
+                const amount = numberFormatter1.format(data.Amount);
+                const action = isBill ? "payBill" : "cancelPayment";
                 let div = $(`<div class='d-flex align-items-center'>
-                                <div class='fs-12 fw-800'>${data.Type == 1 ? "Đơn #" + data.MainId : "Thu"}</div>
-                                <div class='ms-auto gray'>Số tiền</div>
-                            </div>
-                            <div class='d-flex align-items-center'>
-                                <div class='mt-2'>${ddMMyyyyFrom(data.Date)} • ${data.Time}</div>
-                                <div class='ms-auto fs-12 fw-800'>
-                                    ${numberFormatter1.format(data.Amount)}<span class='ms-1'>đ</span>
+                                <div>
+                                    <div class='fs-12 fw-800'>${isBill ? "Đơn #" + data.MainId : "Thu"}</div>
+                                    <div class='mt-2'>${ddMMyyyyFrom(data.Date)} • ${data.Time}</div>
+                                </div>
+                                <div class='ms-auto text-end' onClick='${action}(${data.MainId}, "${amount}đ");'>
+                                    <div class='gray'>Số tiền</div>
+                                    <div class='fs-12 fw-800'>
+                                        ${amount}<span class='ms-1'>đ</span>
+                                    </div>
                                 </div>
                             </div>`);
                 return div;
             }
         });
+
+        $("#page-footer").css("border-top", "none");
+        
+        let buttonContainer = $(`<div style='padding: 12px 16px'>`).appendTo($("#page-footer"));
+        const addButton = appendButton({
+            id: "add-data-button", container: buttonContainer, text: "Thanh toán", icon: "bi bi-plus", width: "100%", onClick: paymentClick
+        });
     });
 
     function displayHeaderInfo() {
-        let divHeaderInfo = $("<div style='padding: 8px 16px'>").appendTo($("#page-header").children(0));
+        let divHeaderInfo = $("<div style='padding: 8px 16px'>").appendTo($("#page-header"));
         $(`<div id='customer-name' class='fs-16 fw-800'>${customerName}</div>`).appendTo(divHeaderInfo);
         $(`<div id='customer-id' class='gray'>Mã KH ${customerId}</div>`).appendTo(divHeaderInfo);
     }
@@ -74,68 +67,13 @@ Html.DevExtreme().DataGrid<CustomerTransactionView>()
         setSummaryTitle(title, 0);
     }
 
-    // function loadCustomerBilling() {
-    //     $.ajax({
-    //         url: '@Url.Action("GetCustomer", "Billing")', method: "POST", "data": { "id": customerId },
-    //         success: function (result) {
-    //             let customerDebt = result.Debt;
-    //             debtDiv.html(customerDebt.toLocaleString())
+    function paymentClick(e) {
+        let amount = getSummaryValue(0);
+        amount = amount.replace(" đ", "đ");
+        console.log("paymentClick", amount);
+        showInputDateTimePopup({ dataId: customerId, title: `Thanh toán nợ ${amount}`, target: 'CustomerPayment' });
+    }
 
-    //             paymentButton.option("visible", customerDebt > 0);
-    //         },
-    //         error: handleAjaxError
-    //     });
-
-    //     mainGrid.refresh();
-    //     console.log("mainGrid.pageCount()", mainGrid.pageCount());
-    // }
-
-    // function paymentClick(e) {
-    //     showEditDateTimePopup({ title: "Thanh toán công nợ", onClick: savePayment });
-    // }
-
-    // function savePayment() {
-    //     let data = { customerId: customerId };
-    //     data.date = $("#edit-popup-date-box").dxDateBox("instance").option("value").toISOString();
-    //     data.time = $("#edit-popup-time-box").dxDateBox("instance").option("text");
-    //     console.log("savePayment", data);
-    //     $.ajax({
-    //         url: '@Url.Action("SaveCustomerPayment", "Billing")', method: "POST", "data": data,
-    //         success: function (result) {
-    //             editDateTimePopup.hide();
-    //             loadCustomerBilling();
-    //         },
-    //         error: handleAjaxError
-    //     });
-    // }
-
-    // function clickBillPayment(id) {
-    //     billId = id;
-    //     showEditDateTimePopup({ title: "Thanh toán hóa đơn", onClick: saveBillPayment });
-    // }
-
-    // function saveBillPayment() {
-    //     let data = { billId: billId };
-    //     data.date = $("#edit-popup-date-box").dxDateBox("instance").option("value").toISOString();
-    //     data.time = $("#edit-popup-time-box").dxDateBox("instance").option("text");
-    //     console.log("saveBillPayment", data);
-    //     $.ajax({
-    //         url: '@Url.Action("SaveBillPayment", "Billing")', method: "POST", "data": data,
-    //         success: function (result) {
-    //             editDateTimePopup.hide();
-    //             loadCustomerBilling();
-    //         },
-    //         error: handleAjaxError
-    //     });
-    // }
-
-    // function onGridContentReady(e) {
-    //     defaultOnGridContentReady(e);
-    //     // if (shouldGoToLastPage) {
-    //     //     mainGrid.pageIndex(mainGrid.pageCount() - 1);
-    //     //     shouldGoToLastPage = false;
-    //     // }
-    // }
 
     // function billingCellTemplate(container, options) {
     //     let isPayment = (options.data.Type == 2);

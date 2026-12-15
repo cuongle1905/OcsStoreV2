@@ -201,6 +201,17 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     border-bottom: 1px solid #e4e3e5;
 }
 
+#mobile-page {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 0);
+    width: 440px;
+    border-left: solid 1px #ddd;
+    border-right: solid 1px #ddd;
+}
+
 .mobile-content {
     margin-left: auto;
     margin-right: auto;
@@ -213,16 +224,25 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
         margin-right: 0;
         width: auto;
     }
+    #mobile-page {
+        left: 0;
+        right: 0;
+        width: auto;
+        border-left: none;
+        border-right: none;
+    }
+}
+
+#page-header {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background-color: white;
 }
 
 #top-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
     height: 40px;
     border-bottom: solid #eee 1px;
-    z-index: 1000;
     font-size: 1.2rem;
     color: var(--blue);
     background-color: #E9EFFB;
@@ -235,26 +255,16 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     margin-right: 0.4rem;
 }
 
-#page-header {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 40px;
-}
-
 #page-title {
     font-weight: 800;
     font-size: 1.6rem;
 }
 
 #main-content {
-    position: fixed;
+    position: absolute;
     left: 0;
     right: 0;
     top: 90px;
-    bottom: 54px;
-    /*padding-top: 48px;
-    padding-bottom: 200px;*/
 }
 
 #main-grid {
@@ -264,16 +274,23 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     height: 80%;
 }
 
-#footer-menu {
-    position: fixed;
+#page-footer {
+    position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 60px;
     background: white;
     border-top: solid 1px #ddd;
     color: var(--gray);
     z-index: 999;
+}
+#footer-menu {
+    display: flex;
+    margin-bottom: 4px;
+    line-height: 16px;
+}
+#footer-menu i {
+    font-size: 18px;
 }
 .footer-menu-link {
     flex-grow: 1;
@@ -357,7 +374,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     color: white;
 }
 
-#menu-popup {
+#menu-popup-container {
     position: fixed;
     top: 0;
     left: 0;
@@ -367,7 +384,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     visibility: hidden;
 }
 
-#menu-popup-content {
+#menu-popup {
     margin-top: 42px;
     margin-right: 4px;
     margin-left: auto;
@@ -435,13 +452,6 @@ a.icon-link, a.icon-link:active, a.icon-link:hover, a.icon-link:hover {
     text-decoration: none;
 }
 
-#menu-content {
-    display: flex;
-    line-height: 16px;
-}
-#menu-content i {
-    font-size: 18px;
-}
 #caption {
     position: fixed;
     top: 0;
@@ -663,7 +673,7 @@ i.bi.bi-trash {
 }
 
 .dx-popup-title.dx-toolbar .dx-toolbar-label {
-    font-size: 14px;
+    font-size: 1rem;
 }
 
 .overlay-full {
