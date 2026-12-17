@@ -1488,44 +1488,56 @@ function updateContentHeights() {
     }, 300);
 }
 
-
-function showDateRangePanel(e) {
-    dateRangeControl.setValues(dateRangeBox.fromDate, dateRangeBox.toDate);
-
-    let div = $("#date-range-panel");
-    console.log("date-range-panel ", div);
-    if (div.length > 0) {
-        div.remove();
+function showPanel(e) {
+    let panel = $(e.id);
+    console.log("showPanel ", panel);
+    if (panel.length > 0) {
+        panel.remove();
     }
 
-    div = $(`<div id="date-range-panel" class="overlay-full" style="visibility: visible;">
-                        <div class="bottom-fixed">
-                            <div class="mobile-content bottom-sheet">
-                                <div class="bottom-sheet-bar"></div>
-                                <div class="bottom-sheet-header">
-                                    <div class="bottom-sheet-title">Khoảng thời gian</div>
-                                    <a href="#" onclick="closeDateRangePanel()">
-                                        <i class="icon-x bottom-sheet-close"></i>
-                                    </a>
-                                </div>
-                                <div id="date-range-panel-content" class="bottom-sheet-content">
-                                    <div id="date-range-from-to"></div>
-                                </div>
-                                <div class="bottom-sheet-footer">
-                                    <div id="date-range-reset"></div>
-                                    <div id="date-range-apply"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>`).appendTo("body");
+    panel = $(`<div id="${e.id}" class="panel"></div>`).appendTo($("#mobile-page"));
 
+    const panelContent = $(`<div class="panel-content">`).appendTo(panel);
 
-    $("#date-range-reset").dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: resetDateRange });
+    $(`<div class="panel-bar">`).appendTo(panelContent);
 
-    $("#date-range-apply").dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: applyDateRange });
+    const panelHeader = $(`<div class="panel-header">`).appendTo(panelContent);
+    $(`<div class="panel-title">`).appendTo(panelHeader).text(e.title);
+    $(`<i class="icon-x panel-close" onclick="closePanel()">`).appendTo(panelHeader);
 
-    let dateRangeFromTo = $("#date-range-from-to");
+    const panelBody = $(`<div class="panel-body">`).appendTo(panelContent);
+    panelBody.css("padding", e.bodyPadding ?? "0 16px");
+
+    const panelFooter = $(`<div class="panel-footer">`).appendTo(panelContent);
+    const leftButton = $(`<div id="${e.id}-left-button">`).appendTo(panelFooter);
+    const rightButton = $(`<div id="${e.id}-right-button">`).appendTo(panelFooter);
+
+    leftButton.dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: e.onLeftButtonClick ?? closePanel });
+
+    rightButton.dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: e.onRightButtonClick ?? closePanel });
+
+    return panel;
+}
+
+function closePanel() {
+    let panels = $(".panel");
+    if (panels.length > 0) {
+        panels.last().remove();
+    }
+}
+
+function showDateRangePanel(e) {
+    const panel = showPanel({
+        id: "date-range-panel", title: "Khoảng thời gian",
+        onLeftButtonClick: resetDateRange, onRightButtonClick: applyDateRange
+    });
+
+    dateRangeControl.setValues(dateRangeBox.fromDate, dateRangeBox.toDate);
+
+    const dateRangeFromTo = $(`<div id="date-range-from-to">`).appendTo($(panel.find(".panel-body")[0]));
+
     dateRangeControl.fromDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-from", title: "Từ ngày", height: "30px", value: dateRangeBox.fromDate, onValueChanged: onDateRangeFromValueChanged });
+
     dateRangeControl.toDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-to", title: "Đến ngày", height: "30px", value: dateRangeBox.toDate, onValueChanged: onDateRangeToValueChanged });
 
     addDateOptions("day", "Ngày");
@@ -1533,46 +1545,26 @@ function showDateRangePanel(e) {
     addDateOptions("month", "Tháng");
     addDateOptions("year", "Năm");
 
-    return div
+    return panel;
 };
 
 function showFilterPanel(e) {
-    let div = $("#filter-panel");
-    console.log("filter-panel ", div);
-    if (div.length > 0) {
-        div.remove();
-    }
-
-    div = $(`<div id="filter-panel" class="overlay-full" style="visibility: visible;">
-                        <div class="bottom-fixed">
-                            <div class="mobile-content bottom-sheet">
-                                <div class="bottom-sheet-bar"></div>
-                                <div class="bottom-sheet-header">
-                                    <div class="bottom-sheet-title">Bộ lọc</div>
-                                    <a href="#" onclick="closeFilterPanel()">
-                                        <i class="icon-x bottom-sheet-close"></i>
-                                    </a>
-                                </div>
-                                <div id="filter-panel-content" class="bottom-sheet-content"></div>
-                                <div class="bottom-sheet-footer">
-                                    <div id="filter-reset"></div>
-                                    <div id="filter-apply"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>`).appendTo("body");
+    let filterPanel = showPanel({
+        id: "filter-panel", title: "Bộ lọc",
+        onLeftButtonClick: resetFilter, onRightButtonClick: applyFilter
+    });
 
     // $("#filter-field-search-0").dxTextBox({ placeholder: "Tìm khách hàng", showClearButton: true, height: "30px",
     //     buttons: [{ name: "search", location: "before", options: { icon: "search", stylingMode: "text" } }] });
 
-    let divFilterContent = $("#filter-panel-content");
+    let filterPanelBody = $(filterPanel.find(".panel-body")[0]);
     let popupFilters = getPopupFilters();
 
     for (var i = 0; i < popupFilters.length; i++) {
         let filter = popupFilters[i];
-        let divFieldTitle = $(`<div id="filter-field-title-${i}" class="filter-field-title">${filter.Title}<span class="filter-field-selected-count">${filter.SelectedValues.length}</span></div>`).appendTo(divFilterContent);
+        let divFieldTitle = $(`<div id="filter-field-title-${i}" class="filter-field-title">${filter.Title}<span class="filter-field-selected-count">${filter.SelectedValues.length}</span></div>`).appendTo(filterPanelBody);
 
-        let divList = $(`<div id="filter-field-list-${filter.Name}" class="filter-field-list"></div>`).appendTo(divFilterContent);
+        let divList = $(`<div id="filter-field-list-${filter.Name}" class="filter-field-list"></div>`).appendTo(filterPanelBody);
         let listConfigs = {
             dataSource: new DevExpress.data.DataSource({
                 store: new DevExpress.data.ArrayStore({
@@ -1604,15 +1596,9 @@ function showFilterPanel(e) {
         divList.find(".dx-placeholder").attr("data-dx_placeholder", "Tìm " + filter.Title.toLowerCase());
     }
 
-    divFilterContent.find("dx-list-search").css("height", "30px");
+    filterPanelBody.find("dx-list-search").css("height", "30px");
 
-    // divList.find("div.dx-icon-search").removeClass("dx-icon dx-icon-search").addClass("icon-search");
-
-    $("#filter-reset").dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: resetFilter });
-
-    $("#filter-apply").dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: applyFilter });
-
-    return div
+    return filterPanel;
 };
 
 function getPopupFilters() {
@@ -1624,7 +1610,7 @@ function isExternalFilter(filter) {
 }
 
 function addDateOptions(dateComponent, title) {
-    let container = $(`<div id="${dateComponent}-options" class="d-flex gap-2 mt-3">`).appendTo($("#date-range-panel-content"));
+    let container = $(`<div id="${dateComponent}-options" class="d-flex gap-2 mt-3">`).appendTo($("#date-range-panel .panel-body"));
 
     let div = $(`<div id='${dateComponent}-option-0'>`).appendTo(container);
     div.dxButton({ icon: `bi bi-chevron-left`, stylingMode: "outlined", type: "default", height: "30px", onClick: dateOptionClicked });

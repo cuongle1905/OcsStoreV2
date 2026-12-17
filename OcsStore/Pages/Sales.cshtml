@@ -16,7 +16,7 @@
 }
 
 <script>
-    pageTitle = "Bán hàng"
+    pageTitle = "Bán hàng";
     cellLinkUrl = 'bill?sourceUrl=sales';
     cancelBillPaymentUrl = '@Url.Action("CancelBillPayment", "Sales")';
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
