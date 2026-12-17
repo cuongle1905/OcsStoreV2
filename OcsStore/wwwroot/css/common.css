@@ -371,7 +371,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 .panel-footer {
     display: flex;
     gap: 12px;
-    padding: 20px 16px 8px;
+    padding: 20px 16px 12px;
 }
 
 .panel-footer div {
@@ -527,7 +527,7 @@ a.back-arrow .dx-icon-arrowleft::before {
 
 .field-title {
     font-size: 0.9rem;
-    color: #666;
+    color: #4B5563;
     margin-bottom: 0.2rem;
 }
 
@@ -837,4 +837,36 @@ i.bi.bi-trash {
 
 .columns-header>:last-child {
     margin-left: auto;
+}
+
+.pointer {
+    cursor: pointer;
+}
+
+.round-section {
+    color: #4B5563;
+    background-color: white;
+    border-radius: 8px;
+    padding: 16px;
+    border: solid 1px #ddd;
+}
+
+.round-section .data-field {
+    margin-bottom: 0;
+}
+
+.no-border-box.dx-texteditor.dx-editor-outlined {
+    border: none;
+}
+.no-border-box .dx-texteditor-input {
+    padding-left: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+    caret-color: transparent;
+}
+.no-border-box .dx-dropdowneditor-button {
+    display: none;
+}
+.no-border-box .dx-placeholder::before {
+    padding: 4px 0;
 }

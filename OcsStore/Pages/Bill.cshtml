@@ -12,15 +12,15 @@
 <style>
 </style>
 
-<div id="top-section" class="ms-auto me-auto" style="width: 24rem;">
+<div id="top-section" class="round-section">
+
 </div>
 
 <div id="total-section" class="mt-2"></div>
 
-@(
+@* (
 Html.DevExtreme().DataGrid<BillDetailView>()
     .ID("main-grid")
-    @* .DataSource(d => d.Mvc().Controller("Sales").LoadAction("GetNewBillDetails").LoadMethod("POST")) *@
     .RemoteOperations(false)
     .ShowBorders(true)
     .ShowRowLines(true)
@@ -47,8 +47,6 @@ Html.DevExtreme().DataGrid<BillDetailView>()
         GridUI.FormatNumberColumn(col);
 
         columns.AddFor(m => m.Value).Caption("Thành tiền").Width(70).Alignment(HorizontalAlignment.Right).Format("#,##0").AllowEditing(false);
-
-        @* columns.AddFor(m => m.Note).Caption("Ghi chú").Width(140).Alignment(HorizontalAlignment.Left); *@
     })
     .Editing(e => e.AllowUpdating(isNewBill).Mode(GridEditMode.Batch))
     .Summary(s => s
@@ -61,11 +59,11 @@ Html.DevExtreme().DataGrid<BillDetailView>()
         })
         .RecalculateWhileEditing(true) // Crucial for dynamic total calculation
     )
-)
+) *@
 
 <div id="popup-container"></div>
 
-@(
+@* @(
 Html.DevExtreme().DataGrid<SaleItemView>()
     .ID("sale-items-grid")
     .RemoteOperations(false)
@@ -88,7 +86,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
         GridUI.FormatNumberColumn(col);
     })
     .Editing(e => e.AllowUpdating(true).Mode(GridEditMode.Batch))
-)
+) *@
 
 <script>
     var customerSelectBox;
@@ -98,11 +96,17 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
     var saleItems = @Html.Raw(Json.Serialize(Model.SaleItems));
     var isNewBill = @(isNewBill);
-    pageTitle = isNewBill ? "Tạo đơn hàng" : "Đơn hàng #@(Model.Bill.Id)";
+    pageTitle = isNewBill ? "Tạo đơn" : "Đơn #@(Model.Bill.Id)";
+
+    isLightPageHeader = true;
+    let customerInfoDiv;
+    let dateTimeDiv;
+    var billDate = (new Date()).getDateWithoutTime();
+    var billTime = (new Date()).HHmm();
+    var dateLabel, timeLabel;
+
     var addDataPopup;
     var customerId;
-    var dateBox;
-    var timeBox;
     var grid;
     let vatNumberBox;
     var vatPercent = 0;
@@ -110,236 +114,277 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     let totalDiv;
 
     $(function () {
-        grid = $("#main-grid").dxDataGrid("instance");
+        $("#main-content").css("padding", "16px");
         
-        const totalSection = $("#total-section");
-        $("#main-grid").first().append(totalSection);
-        $("#main-grid").css("height", "50%");
-
-        const totalContainer = appendFlexContainer({ container: totalSection, gap: 4 });
-        totalContainer.addClass("justify-content-end pe-2");
-        vatNumberBox = appendNumberField({ id: "vat-box", container: totalContainer, title: "VAT %", suffix: "%", width: "6rem", decimals: 0, onValueChanged: vatChanged });
-
-        vatDiv = appendLabelField({ container: totalContainer, title: "VAT" });
-        vatDiv.addClass("bold text-end");
-        vatDiv.text("0");
-
-        totalDiv = appendLabelField({ container: totalContainer, title: "Tổng cộng" });
-        totalDiv.addClass("bold text-end");
-        totalDiv.text("0");
-
-        if (isNewBill) {
-            addButton = appendButtonToGrid({style: "text", position: "top", onClick: showAddItemPopup});
-            appendUndoSaveButtonsToGrid();
-        } else {
-            appendButtonToGrid({ gridId: "main-grid", level: 2, action: "delete", width: "50%", text: "Hủy", onClick: deleteData });
-        }
-
-        itemsGrid = $("#sale-items-grid").dxDataGrid("instance");
-
         const topSection = $("#top-section");
-        $("#main-grid").first().prepend(topSection);
 
-        const dateTimeBoxes = appendDateTimeFields({ container: topSection, dateWidth: "14rem", timeWidth: "10rem", disabled: !isNewBill });
-        dateBox = dateTimeBoxes.dateBox;
-        timeBox = dateTimeBoxes.timeBox;
+        customerSelectBox = appendSelectField({ id: "customer-select-box", container: topSection, title: "Khách hàng", dataSource: customers, onValueChanged: customerChanged, disabled: !isNewBill });
 
-        const customerContainer = appendFlexContainer({ container: topSection });
-        customerSelectBox = appendSelectField({ id: "customer-select-box", container: customerContainer, width: "14rem", title: "Chọn khách hàng", dataSource: customers, onValueChanged: customerChanged, acceptCustomValue: true, disabled: !isNewBill });
+        $("#customer-select-box").addClass("no-border-box");
 
-        debitCheckBox = appendCheckField( { id: "debit-check-box", container: customerContainer, text: "Ghi nợ", width: "5rem", disabled: !isNewBill } );
+        customerInfoDiv = $("<div>").appendTo(topSection);
+        dateTimeDiv = $(`<div class='pointer mt-1' onClick='editDateTime()'>`).appendTo(topSection);
+        displayDateTime();
 
-        $("#sale-items-grid").css("visibility", "hidden");
-        addDataPopup = $("#popup-container").dxPopup({
-            width: "auto",
-            height: "auto",
-            visible: false,
-            dragEnabled: true,
-            hideOnOutsideClick: true,
-            showTitle: true,
-            title: "Chọn sản phẩm",
-            contentTemplate: function() {
-                return $("<div />").append($("#sale-items-grid"));
-            },
-            toolbarItems: [{
-                widget: "dxButton",
-                toolbar: "bottom",
-                location: "center",
-                options: {
-                    width: "auto",
-                    height: "auto",
-                    text: "Bỏ qua",
-                    stylingMode: "outlined",
-                    onClick: function() {
-                        addDataPopup.hide();
-                    }
-                }
-            }, {
-                widget: "dxButton",
-                toolbar: "bottom",
-                location: "center",
-                options: {
-                    width: "auto",
-                    height: "auto",
-                    text: "Thêm vào đơn hàng",
-                    stylingMode: "contained",
-                    onClick: addItems
-                }
-            }]
-        }).dxPopup("instance");
+        // const dateTimeBoxes = appendDateTimeFields({ container: topSection, dateWidth: "14rem", timeWidth: "10rem", disabled: !isNewBill });
+        // dateBox = dateTimeBoxes.dateBox;
+        // timeBox = dateTimeBoxes.timeBox;
+
+        // grid = $("#main-grid").dxDataGrid("instance");
         
-        loadBill();
+        // const totalSection = $("#total-section");
+        // $("#main-grid").first().append(totalSection);
+        // $("#main-grid").css("height", "50%");
+
+        // const totalContainer = appendFlexContainer({ container: totalSection, gap: 4 });
+        // totalContainer.addClass("justify-content-end pe-2");
+        // vatNumberBox = appendNumberField({ id: "vat-box", container: totalContainer, title: "VAT %", suffix: "%", width: "6rem", decimals: 0, onValueChanged: vatChanged });
+
+        // vatDiv = appendLabelField({ container: totalContainer, title: "VAT" });
+        // vatDiv.addClass("bold text-end");
+        // vatDiv.text("0");
+
+        // totalDiv = appendLabelField({ container: totalContainer, title: "Tổng cộng" });
+        // totalDiv.addClass("bold text-end");
+        // totalDiv.text("0");
+
+        // if (isNewBill) {
+        //     addButton = appendButtonToGrid({style: "text", position: "top", onClick: showAddItemPopup});
+        //     appendUndoSaveButtonsToGrid();
+        // } else {
+        //     appendButtonToGrid({ gridId: "main-grid", level: 2, action: "delete", width: "50%", text: "Hủy", onClick: deleteData });
+        // }
+
+        // itemsGrid = $("#sale-items-grid").dxDataGrid("instance");
+
+
+        // debitCheckBox = appendCheckField( { id: "debit-check-box", container: customerContainer, text: "Ghi nợ", width: "5rem", disabled: !isNewBill } );
+
+        // $("#sale-items-grid").css("visibility", "hidden");
+        // addDataPopup = $("#popup-container").dxPopup({
+        //     width: "auto",
+        //     height: "auto",
+        //     visible: false,
+        //     dragEnabled: true,
+        //     hideOnOutsideClick: true,
+        //     showTitle: true,
+        //     title: "Chọn sản phẩm",
+        //     contentTemplate: function() {
+        //         return $("<div />").append($("#sale-items-grid"));
+        //     },
+        //     toolbarItems: [{
+        //         widget: "dxButton",
+        //         toolbar: "bottom",
+        //         location: "center",
+        //         options: {
+        //             width: "auto",
+        //             height: "auto",
+        //             text: "Bỏ qua",
+        //             stylingMode: "outlined",
+        //             onClick: function() {
+        //                 addDataPopup.hide();
+        //             }
+        //         }
+        //     }, {
+        //         widget: "dxButton",
+        //         toolbar: "bottom",
+        //         location: "center",
+        //         options: {
+        //             width: "auto",
+        //             height: "auto",
+        //             text: "Thêm vào đơn hàng",
+        //             stylingMode: "contained",
+        //             onClick: addItems
+        //         }
+        //     }]
+        // }).dxPopup("instance");
+        
+        // loadBill();
     });
-
-    function loadBill() {
-        if (!isNewBill) {
-            const date = new Date(bill.Date);
-            console.log("loadBill date", date);
-            dateBox.option("value", date);
-
-            const time = bill.Time.split(':');
-            date.setHours(time[0], time[1]);
-            timeBox.option("value", date);
-
-            customerSelectBox.option("value", bill.Customer);
-            debitCheckBox.option("value", !bill.Paid);
-
-            vatNumberBox.option("value", bill.VatPercent);
-        }
-        grid.option("dataSource", billDetails);
-    }
 
     function customerChanged(e) {
         customerId = e.value;
+
+        const customer = e.component.option("selectedItem");
+        console.log("customerChanged", e, customer);
+
+        let customerInfo = [];
+        if (isNotEmpty(customer.ContactPerson)) {
+            // @@ts-ignore
+            customerInfo.push(customer.ContactPerson);
+        }
+            
+        if (isNotEmpty(customer.Phone))
+            customerInfo.push(customer.Phone);
+
+        if (customerInfo.length > 0) {
+            customerInfoDiv.html(customerInfo.join(" &middot; "));
+        } else {
+            customerInfoDiv.html("");
+        }
     }
 
-    function vatChanged(e) {
-        vatPercent = e.value;
-        updateTotal();
-    }
-
-    function updateTotal() {
-        let sum = 0;
-        try {
-            sum = grid.getTotalSummaryValue("ValueSummary")
-        } catch {
-            sum = billDetails.reduce((total, detail) => total + detail.Value, 0);
-        }
-
-        const vat = Math.round(sum * vatPercent / 100);
-        vatDiv.text(vat.toLocaleString());
-        const total = sum + vat;
-        totalDiv.text(total.toLocaleString());
-    }
-
-    function showAddItemPopup() {
-        $("#sale-items-grid").css("visibility", "visible");
-        const filteredItems = saleItems.filter(i => billDetails.find(j => j.Item == i.Item) == undefined);
-        for (const item of filteredItems) {
-            item.Selected = false;
-        }
-        itemsGrid.option("dataSource", filteredItems);
-        addDataPopup.show();
-    }
-
-    function addItems() {
-        var items = getGridSelectedRowData(itemsGrid);
-        for (const item of items) {
-            var billDetail = {};
-            billDetail.Item = item.Item;
-            billDetail.ItemName = item.ItemName;
-            billDetail.Unit = item.Unit;
-            billDetail.Quantity = Math.min((item.LastProcessingQuantity != null ? item.LastProcessingQuantity : 0), item.Soh) / item.BuExchange;
-            billDetail.Price = (item.SalePrice != null ? item.SalePrice : 0);
-            billDetail.Discount = 0;
-            billDetail.Value = billDetail.Quantity * billDetail.Price;
-            billDetails.push(billDetail);
-        }
-        console.log("new billDetails", billDetails);
-
-        grid.option("dataSource", billDetails);
-        addDataPopup.hide();
-        updateTotal();
-    }
-
-    function calculateRowTotal(newData, value, currentRowData) {
-        // 1. Update the field that triggered the change (e.g., Quantity or UnitPrice)
-        this.defaultSetCellValue(newData, value);
-
-        // 2. Derive dependent values
-        var quantity = newData.Quantity !== undefined ? newData.Quantity : currentRowData.Quantity;
-        var price = newData.Price !== undefined ? newData.Price : currentRowData.Price;
-
-        // 3. Set the calculated field
-        newData.Value = quantity * price;
-
-        setTimeout(function () { updateTotal(); }, 300);
-    }
-
-    function save() {
-        if (customerId == undefined) {
-            DevExpress.ui.dialog.alert(`Hãy chọn Khách hàng.`, "Cảnh báo");
-            return;
-        }
-
-        var details = [];
-        let rows = grid.getVisibleRows();
-        for (const row of rows) {
-            if (row.rowType == "data" && row.data.Quantity > 0) {
-                if (row.data.Price <= 0) {
-                    DevExpress.ui.dialog.alert(`Hãy nhập vào Giá cho sản phẩm '${row.data.ItemName}'.`, "Cảnh báo");
-                    return;
-                }
-                details.push(row.data);
-            }
-        }
-        // console.log(details);
-
-        if (details.length == 0) {
-            DevExpress.ui.dialog.alert("Hãy nhập vào chi tiết bán hàng.", "Cảnh báo");
-            return;
-        }
-
-        DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn lưu thông tin?</i>", "Xác nhận").then(function(dialogResult) {
-            if (dialogResult) {
-                const bill = {};
-                bill.Id = 0;
-                bill.Customer = customerId;
-                bill.Date = $("#date-box").dxDateBox("instance").option("value").toISOString();
-                bill.Time = $("#time-box").dxDateBox("instance").option("text");
-                bill.Paid = !debitCheckBox.option("value");
-                bill.VatPercent = vatPercent;
-
-                $.ajax({
-                    url: '@Url.Action("SaveBill", "Sales")',
-                    method: "POST",
-                    data: { bill: bill, details: details },
-                    success: function (result) {
-                        DevExpress.ui.dialog.alert("Đã lưu dữ liệu.", "Thông báo").then(function(dialogResult) {
-                            location.href = goBackUrl;
-                        });
-                    },
-                    error: handleAjaxError
-                });
+    function editDateTime() {
+        showInputDateTimePopup({
+            title: "Chọn ngày giờ", date: billDate, time: billDate.setHHmm(billTime),
+            updateInputDateTime: function () {
+                billDate = $("#input-date-time-popup-date-box").dxDateBox("instance").option("value");
+                billTime = $("#input-date-time-popup-time-box").dxDateBox("instance").option("text");
+                displayDateTime();
+                $("#input-date-time-popup").remove();
             }
         });
     }
-
-    function deleteData() {
-        DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn hủy đơn hàng?</i>", "Xác nhận").then(function(dialogResult) {
-            if (dialogResult) {
-                $.ajax({
-                    url: '@Url.Action("DeleteBill", "Sales")',
-                    method: "POST",
-                    data: { id: bill.Id },
-                    success: function (result) {
-                        DevExpress.ui.dialog.alert("Đã hủy đơn hàng.", "Thông báo").then(function(dialogResult) {
-                            location.href = goBackUrl;
-                        });
-                    },
-                    error: handleAjaxError
-                });
-            }
-        });
+    
+    function displayDateTime() {
+        dateTimeDiv.html([billDate.ddMMyyyy(), billTime].join(" &middot; "));
     }
+
+    // function loadBill() {
+    //     if (!isNewBill) {
+    //         const date = new Date(bill.Date);
+    //         console.log("loadBill date", date);
+    //         dateBox.option("value", date);
+
+    //         const time = bill.Time.split(':');
+    //         date.setHours(time[0], time[1]);
+    //         timeBox.option("value", date);
+
+    //         customerSelectBox.option("value", bill.Customer);
+    //         debitCheckBox.option("value", !bill.Paid);
+
+    //         vatNumberBox.option("value", bill.VatPercent);
+    //     }
+    //     grid.option("dataSource", billDetails);
+    // }
+
+    // function vatChanged(e) {
+    //     vatPercent = e.value;
+    //     updateTotal();
+    // }
+
+    // function updateTotal() {
+    //     let sum = 0;
+    //     try {
+    //         sum = grid.getTotalSummaryValue("ValueSummary")
+    //     } catch {
+    //         sum = billDetails.reduce((total, detail) => total + detail.Value, 0);
+    //     }
+
+    //     const vat = Math.round(sum * vatPercent / 100);
+    //     vatDiv.text(vat.toLocaleString());
+    //     const total = sum + vat;
+    //     totalDiv.text(total.toLocaleString());
+    // }
+
+    // function showAddItemPopup() {
+    //     $("#sale-items-grid").css("visibility", "visible");
+    //     const filteredItems = saleItems.filter(i => billDetails.find(j => j.Item == i.Item) == undefined);
+    //     for (const item of filteredItems) {
+    //         item.Selected = false;
+    //     }
+    //     itemsGrid.option("dataSource", filteredItems);
+    //     addDataPopup.show();
+    // }
+
+    // function addItems() {
+    //     var items = getGridSelectedRowData(itemsGrid);
+    //     for (const item of items) {
+    //         var billDetail = {};
+    //         billDetail.Item = item.Item;
+    //         billDetail.ItemName = item.ItemName;
+    //         billDetail.Unit = item.Unit;
+    //         billDetail.Quantity = Math.min((item.LastProcessingQuantity != null ? item.LastProcessingQuantity : 0), item.Soh) / item.BuExchange;
+    //         billDetail.Price = (item.SalePrice != null ? item.SalePrice : 0);
+    //         billDetail.Discount = 0;
+    //         billDetail.Value = billDetail.Quantity * billDetail.Price;
+    //         billDetails.push(billDetail);
+    //     }
+    //     console.log("new billDetails", billDetails);
+
+    //     grid.option("dataSource", billDetails);
+    //     addDataPopup.hide();
+    //     updateTotal();
+    // }
+
+    // function calculateRowTotal(newData, value, currentRowData) {
+    //     // 1. Update the field that triggered the change (e.g., Quantity or UnitPrice)
+    //     this.defaultSetCellValue(newData, value);
+
+    //     // 2. Derive dependent values
+    //     var quantity = newData.Quantity !== undefined ? newData.Quantity : currentRowData.Quantity;
+    //     var price = newData.Price !== undefined ? newData.Price : currentRowData.Price;
+
+    //     // 3. Set the calculated field
+    //     newData.Value = quantity * price;
+
+    //     setTimeout(function () { updateTotal(); }, 300);
+    // }
+
+    // function save() {
+    //     if (customerId == undefined) {
+    //         DevExpress.ui.dialog.alert(`Hãy chọn Khách hàng.`, "Cảnh báo");
+    //         return;
+    //     }
+
+    //     var details = [];
+    //     let rows = grid.getVisibleRows();
+    //     for (const row of rows) {
+    //         if (row.rowType == "data" && row.data.Quantity > 0) {
+    //             if (row.data.Price <= 0) {
+    //                 DevExpress.ui.dialog.alert(`Hãy nhập vào Giá cho sản phẩm '${row.data.ItemName}'.`, "Cảnh báo");
+    //                 return;
+    //             }
+    //             details.push(row.data);
+    //         }
+    //     }
+    //     // console.log(details);
+
+    //     if (details.length == 0) {
+    //         DevExpress.ui.dialog.alert("Hãy nhập vào chi tiết bán hàng.", "Cảnh báo");
+    //         return;
+    //     }
+
+    //     DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn lưu thông tin?</i>", "Xác nhận").then(function(dialogResult) {
+    //         if (dialogResult) {
+    //             const bill = {};
+    //             bill.Id = 0;
+    //             bill.Customer = customerId;
+    //             bill.Date = $("#date-box").dxDateBox("instance").option("value").toISOString();
+    //             bill.Time = $("#time-box").dxDateBox("instance").option("text");
+    //             bill.Paid = !debitCheckBox.option("value");
+    //             bill.VatPercent = vatPercent;
+
+    //             $.ajax({
+    //                 url: '@Url.Action("SaveBill", "Sales")',
+    //                 method: "POST",
+    //                 data: { bill: bill, details: details },
+    //                 success: function (result) {
+    //                     DevExpress.ui.dialog.alert("Đã lưu dữ liệu.", "Thông báo").then(function(dialogResult) {
+    //                         location.href = goBackUrl;
+    //                     });
+    //                 },
+    //                 error: handleAjaxError
+    //             });
+    //         }
+    //     });
+    // }
+
+    // function deleteData() {
+    //     DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn hủy đơn hàng?</i>", "Xác nhận").then(function(dialogResult) {
+    //         if (dialogResult) {
+    //             $.ajax({
+    //                 url: '@Url.Action("DeleteBill", "Sales")',
+    //                 method: "POST",
+    //                 data: { id: bill.Id },
+    //                 success: function (result) {
+    //                     DevExpress.ui.dialog.alert("Đã hủy đơn hàng.", "Thông báo").then(function(dialogResult) {
+    //                         location.href = goBackUrl;
+    //                     });
+    //                 },
+    //                 error: handleAjaxError
+    //             });
+    //         }
+    //     });
+    // }
 </script>
