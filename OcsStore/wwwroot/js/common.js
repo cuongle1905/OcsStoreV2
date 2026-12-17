@@ -21,9 +21,20 @@ Date.prototype.MM = function () {
     const MM = (this.getMonth() + 1).toString().padStart(2, '0');
     return MM;
 };
+Date.prototype.HHmm = function () {
+    const hours = String(this.getHours()).padStart(2, '0');
+    const minutes = String(this.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes}`; // e.g., "09:05" or "14:30"
+};
 Date.prototype.addDays = function (days) {
     var date = new Date(this.valueOf());
     date.setDate(date.getDate() + days);
+    return date;
+}
+Date.prototype.setHHmm = function (time) {
+    const [hours, minutes] = time.split(':').map(Number);
+    var date = new Date(this.valueOf());
+    date.setHours(hours, minutes);
     return date;
 }
 Date.prototype.getDateWithoutTime = function () {
@@ -55,6 +66,9 @@ Date.prototype.addDays = function (days) {
     date.setDate(this.getDate() + days);
     return date;
 };
+function isNotEmpty(e) {
+    return e != undefined && e != null && e.length > 0;
+}
 
 var True = true;
 var False = false;
@@ -1030,7 +1044,8 @@ function appendSelectBox(e) {
         displayExpr: e.nameField,
         valueExpr: e.idField,
         value: e.value,
-        acceptCustomValue: e.acceptCustomValue,
+        acceptCustomValue: e.acceptCustomValue ?? false,
+        searchEnabled: e.searchEnabled ?? false,
         onFocusIn: e.onFocusIn,
         onValueChanged: (e.acceptCustomValue ? function (ee) { selectControlInputText(ee.element); if (typeof e.onValueChanged === "function") e.onValueChanged(ee); } : e.onValueChanged),
         placeholder: "Chọn...",
@@ -1503,7 +1518,7 @@ function showPanel(e) {
 
     const panelHeader = $(`<div class="panel-header">`).appendTo(panelContent);
     $(`<div class="panel-title">`).appendTo(panelHeader).text(e.title);
-    $(`<i class="icon-x panel-close" onclick="closePanel()">`).appendTo(panelHeader);
+    $(`<i class="icon-x panel-close pointer" onclick="closePanel()">`).appendTo(panelHeader);
 
     const panelBody = $(`<div class="panel-body">`).appendTo(panelContent);
     panelBody.css("padding", e.bodyPadding ?? "0 16px");
@@ -2180,16 +2195,19 @@ function showDetailScreen() {
     pageHeader.css({ "padding-top": 0 });
 
     let pageTitleContainer = $("#page-title-container");
-    if (!isLightPageHeader) {
-        pageTitleContainer.css({ "background-color": "var(--common-color-main)", "color": "white", "padding": "4px 16px" });
+    if (isLightPageHeader) {
+        pageTitleContainer.css({ "padding": "8px 16px", "border-bottom": "solid 1px #ddd" });
     } else {
-        pageTitleContainer.css({ "padding": "8px 16px" });
+        pageTitleContainer.css({ "background-color": "var(--common-color-main)", "color": "white", "padding": "4px 16px" });
     }
 
     let pageTitle = $("#page-title");
     pageTitle.css({ "font-size": "1.4rem", "font-weight": "600", "margin-left": "8px" });
 
     $("#main-content").css({ "top": "50px", "bottom": "0" });
+    if (isLightPageHeader) {
+        $("#mobile-page").css({ "background-color": "#f6f7fa" });
+    }
 
     $("#footer-menu").remove();
 }
