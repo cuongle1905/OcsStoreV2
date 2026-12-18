@@ -1516,8 +1516,7 @@ function updateContentHeights() {
 
         let listHeight = $("#main-content")[0].offsetHeight - listTop;
         console.log("listHeight", listHeight);
-        // $("#main-list").css("height", `${listHeight}px`);
-        mainList.option("height", listHeight);
+        // mainList.option("height", listHeight);
     }, 300);
 }
 
@@ -2068,7 +2067,7 @@ function setupDataView(e) {
         pageHeader.css("padding-bottom", 0);
     }
 
-    $(`<div id="main-list"></div>`).appendTo($("#main-content"));
+    $(`<div id="main-list" class="flex-fill"></div>`).appendTo($("#main-content"));
 
     setupCommonList(e);
     updateContentHeights();
@@ -2144,12 +2143,6 @@ function setupCommonList(e) {
         key: 'Id',
         loadUrl: getDataViewUrl,
         loadMethod: 'POST',
-        // loadParams: { // Truyền function để DevExtreme tự gọi lại mỗi khi load dữ liệu
-        // customerIds: () => customerIds,
-        // paymentStatuses: () => selectedPaymentStatuses,
-        // fromDate: () => dateRangeBox.fromDate.toISOString(),
-        // toDate: () => dateRangeBox.toDate.toISOString()
-        // },
         onBeforeSend: function (method, ajaxOptions) {
             if (method === "load") {
                 // console.log("ajaxOptions.data", ajaxOptions.data);
@@ -2196,11 +2189,8 @@ function setupCommonList(e) {
 
     const listData = new DevExpress.data.DataSource(dataSourceConfig);
 
-    // const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
-
     let listConfig = {
         dataSource: listData, height: 600, grouped: hasGroup, collapsibleGroups: true, pageLoadMode: 'scrollBottom', group: 'Date',
-        // selectionMode: 'multiple', showSelectionControls: false,
         itemTemplate: e.itemTemplate,
         onSelectionChanged() {
             let keys = listWidget.option('selectedItemKeys');

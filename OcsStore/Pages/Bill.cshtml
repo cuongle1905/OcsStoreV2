@@ -186,7 +186,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
         const listTitle = $(`<div class='round-section-title'>Dòng hàng</div>`).appendTo($("#main-content"));
         listTitle.css("margin-left", "16px")
         
-        let listDiv = $(`<div id="main-list">`).appendTo($("#main-content"));
+        let listDiv = $(`<div id="main-list" class='flex-fill'>`).appendTo($("#main-content"));
         let listConfigs = {
             dataSource: new DevExpress.data.DataSource({
                 store: new DevExpress.data.ArrayStore({
