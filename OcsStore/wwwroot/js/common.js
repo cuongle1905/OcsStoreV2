@@ -499,11 +499,21 @@ function appendButton(e) {
     div.dxButton({
         text: e.text,
         width: e.width,
+        elementAttr: e.elementAttr,
         type: e.type ?? "default",
         stylingMode: e.style ?? "contained",
         icon: e.icon,
+        disabled: e.disabled ?? false,
         onClick: e.onClick
     });
+
+    if (e.icon != undefined && !e.icon.startsWith("dx-") && !e.icon.startsWith("bi")) {
+        const buttonIcon = div.find(".dx-button-content i");
+        console.log("buttonIcon", buttonIcon);
+        buttonIcon.removeClass(`dx-icon dx-icon-${e.icon}`);
+        buttonIcon.addClass(e.icon);
+    }
+
     return div.dxButton("instance");
 }
 
@@ -1164,6 +1174,7 @@ function appendNumberField(e) {
 
 function appendNumberBox(e) {
     normalizeNumberFormatParam(e);
+    console.log("appendNumberBox", e);
     const div = appendControlDiv(e);
     div.dxNumberBox({
         width: e.width, height: (e.height ?? "24px"), format: e.format, min: e.min, max: e.max, value: e.value,
@@ -1500,7 +1511,7 @@ function updateContentHeights() {
         $("#main-content").css("top", `${headerHeight}px`);
         $("#main-content").css("bottom", `${footerHeight}px`);
 
-        let listTop = parseFloat(mainList.element().css("margin-top"));
+        let listTop = mainList.element().offset().top - $("#main-content").offset().top;
         console.log("listTop", listTop);
 
         let listHeight = $("#main-content")[0].offsetHeight - listTop;
@@ -1589,7 +1600,7 @@ function showInputPanel(e) {
             $(`#${controlId}`).addClass("no-border-box");
         } else if (field.type == "number") {
             field.control = appendNumberField({
-                id: controlId, container: container, title: field.title, value: e.value, height: "36px"
+                id: controlId, container: container, title: field.title, value: field.value, height: "36px", format: field.format, decimals: field.decimals,
             });
         }
     }

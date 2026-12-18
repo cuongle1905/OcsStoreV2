@@ -12,11 +12,19 @@
 
 <style>
     :root {
-        --bs-font-sans-serif: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        --bs-font-sans-serif: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     html {
-        font-size: 13px;
+        font-size: 12.4px;
+    }
+
+    .field-title {
+        font-size: 1rem;
+    }
+
+    .dx-list-item-content {
+        padding: 4px 16px;
     }
 
     .stock-warning {
@@ -132,17 +140,13 @@ Html.DevExtreme().DataGrid<SaleItemView>()
 
     var addDataPopup;
     var customerId;
-    var grid;
-    let vatNumberBox;
-    var vatPercent = 0;
-    let vatDiv;
-    let totalDiv;
+    var saveButton;
 
     $(function () {
         // $("#main-content").css("padding", "16px");
         
         const topSection = $("<div id='top-section' class='round-section'>").appendTo($("#page-header"));
-        topSection.css("margin", "16px");
+        topSection.css("margin", "16px 16px 12px");
 
         customerSelectBox = appendSelectField({ id: "customer-select-box", container: topSection, title: "Khách hàng", dataSource: customers, onValueChanged: customerChanged, disabled: !isNewBill });
 
@@ -152,9 +156,30 @@ Html.DevExtreme().DataGrid<SaleItemView>()
         dateTimeDiv = $(`<div class='pointer mt-1' onClick='editDateTime()'>`).appendTo(topSection);
         displayDateTime();
 
+        setupFooter();
+
         setupList();
     });
 
+    function setupFooter() {
+        const pageFooter = $("#page-footer");
+        pageFooter.css({ "padding": "12px 16px" });
+        $(`<div id='footer-message'>`).appendTo(pageFooter);
+        let buttonsDiv = $(`<div class='d-flex gap-3'>`).appendTo(pageFooter);
+
+        appendButton({
+            id: "ignore-button", container: buttonsDiv, text: 'Bỏ qua', style: "outlined", type: "normal", width: "auto",
+            elementAttr: { class: 'flex-fill' },
+            onClick: ignoreData
+        });
+        
+        appendButton({
+            id: "save-button", container: buttonsDiv, text: 'Xác nhận giao hàng', icon: "icon-lock", width: "auto", disabled: true,
+            elementAttr: { class: 'flex-fill fw-600' },
+            onClick: saveData
+        });
+    }
+     
     var billDetails = [ { Item: 10, ItemName: "Cf 100RoCl", Quantity: 5, Price: 214000, Soh: 0 }, { Item: 0, ItemName: "New" }];
 
     function setupList() {
@@ -169,6 +194,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
                     data: billDetails,
                 })
             }),
+            hoverStateEnabled: false,
             itemTemplate: function (data) {
                 console.log("itemTemplate", data);
                 if (data.Item > 0) {
@@ -203,7 +229,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
                     return div;
 
                 } else {
-                    const div = $(`<div class='list-item-add pointer' onClick='addDetail();'><i class='icon-plus me-1 fs-08'></i>Thêm dòng hàng</div>`);
+                    const div = $(`<div class='list-item-add pointer mb-3' onClick='addDetail();'><i class='icon-plus me-1 fs-08'></i>Thêm dòng hàng</div>`);
                     return div;
                 }
             }
@@ -211,7 +237,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
         mainList = listDiv.dxList(listConfigs).dxList('instance');
 
         updateContentHeights();
-    }
+    } 
 
     function produce(itemId, quantity) {
         console.log("Produce", itemId, quantity);
@@ -226,9 +252,10 @@ Html.DevExtreme().DataGrid<SaleItemView>()
                 id: "product", title: "Sản phẩm", type: "select", values: unselectedItemIds,
                 otherFieldsMap: { "price": "Price" }
             },
-            { id: "quantity", title: "Số lượng (kg)", type: "number", minValue: 1 },
+            { id: "quantity", title: "Số lượng (kg)", type: "number", minValue: 1, format: "#,##0.#" },
             { id: "price", title: "Giá bán (đ)", type: "number" }
         ];
+
         showInputPanel({
             title: "Thêm dòng hàng", fields: inputFields,
             onValueChanged: function(e) {
@@ -243,6 +270,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
                         detail.ItemName = result.ItemName;
                         detail.Soh = result.Soh;
                         reloadList();
+                        updateContentHeights();
                     },
                     error: handleAjaxError
                 });
@@ -272,7 +300,7 @@ Html.DevExtreme().DataGrid<SaleItemView>()
         }
 
         updateContentHeights();
-    } 
+    }
 
     function editDateTime() {
         showInputDateTimePopup({
@@ -288,6 +316,14 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     
     function displayDateTime() {
         dateTimeDiv.html([billDate.ddMMyyyy(), billTime].join(" &middot; "));
+    }
+
+    function ignoreData() {
+        location.href = goBackUrl;
+    }
+
+    function saveData() {
+
     }
 
     // function loadBill() {

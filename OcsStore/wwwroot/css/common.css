@@ -894,7 +894,7 @@ i.bi.bi-trash {
 
 .list-item-add {
     border-radius: 8px;
-    padding: 12px;
+    padding: 8px 12px;
     border: 1.5px dashed #CBD5E1; /* Viền nét đứt màu xám nhạt */
     color: #2B5DAF; /* Màu chữ xanh dương đậm */
     font-weight: 600;
@@ -910,6 +910,32 @@ i.bi.bi-trash {
     color: #333;
 }
 
-.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item .dx-button .dx-icon {
+.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item .dx-button .dx-icon,
+.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item.dx-state-focused .dx-button .dx-icon {
     color: inherit;
+}
+
+.dx-button-mode-contained.dx-button-default.dx-state-disabled {
+    background-color: #DDE1EA;
+    color: #6F7481;
+    opacity: 1;
+}
+
+/* Reset opacity on the button wrapper and its inner content */
+.dx-button-mode-contained.dx-button-default.dx-state-disabled,
+.dx-button-mode-contained.dx-button-default.dx-state-disabled .dx-button-content {
+    opacity: 1;
+}
+
+/* Optional: Keep the default cursor instead of 'not-allowed' or 'default' */
+.dx-button-mode-contained.dx-button-default.dx-state-disabled {
+    cursor: default;
+}
+
+.dx-state-disabled .dx-button .dx-button-text, .dx-state-disabled.dx-button .dx-button-text {
+    opacity: 1;
+}
+
+.dx-button {
+    border-radius: 6px;
 }
