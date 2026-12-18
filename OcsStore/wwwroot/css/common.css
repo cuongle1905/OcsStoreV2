@@ -308,13 +308,14 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     color: var(--common-color-main);
 }
 
-.panel {
-    display: block;
-    background-color: white;
-    border-top-left-radius: 20px;
-    border-top-right-radius: 20px;
-    padding-top: 10px;
-    padding-bottom: 16px;
+.overlay-full, .panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1499;
 }
 
 .panel-bar {
@@ -356,6 +357,18 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     }
 }
 
+@keyframes fadeSlideUpCenter {
+    0% {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(-50%);
+    }
+}
+
 .panel-content {
     position: fixed;
     left: 0;
@@ -363,15 +376,27 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     bottom: 0;
     padding-top: 12px;
     background-color: white;
-    border-top-left-radius: 24px;
-    border-top-right-radius: 24px;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
     animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; /* cubic-bezier(0.16, 1, 0.3, 1) tạo độ êm ái kiểu Apple */
+}
+
+.panel-center .panel-content {
+    left: 16px;
+    right: 16px;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    animation: fadeSlideUpCenter 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .panel-footer {
     display: flex;
     gap: 12px;
     padding: 20px 16px 12px;
+}
+
+.panel-center .panel-footer {
+    padding-bottom: 32px;
 }
 
 .panel-footer div {
@@ -693,16 +718,6 @@ i.bi.bi-trash {
     font-size: 1rem;
 }
 
-.overlay-full, .panel {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 1499;
-}
-
 .full-fixed {
     position: fixed;
     top: 0;
@@ -845,10 +860,16 @@ i.bi.bi-trash {
 
 .round-section {
     color: #4B5563;
+    font-weight: 400;
     background-color: white;
     border-radius: 8px;
     padding: 16px;
     border: solid 1px #ddd;
+}
+
+.round-section-title {
+    color: #4B5563;
+    font-weight: 600;
 }
 
 .round-section .data-field {
@@ -869,4 +890,26 @@ i.bi.bi-trash {
 }
 .no-border-box .dx-placeholder::before {
     padding: 4px 0;
+}
+
+.list-item-add {
+    border-radius: 8px;
+    padding: 12px;
+    border: 1.5px dashed #CBD5E1; /* Viền nét đứt màu xám nhạt */
+    color: #2B5DAF; /* Màu chữ xanh dương đậm */
+    font-weight: 600;
+    text-align: center;
+}
+
+#main-list .dx-list-item {
+    border-top: none;
+    color: #333;
+}
+
+.color-default {
+    color: #333;
+}
+
+.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item .dx-button .dx-icon {
+    color: inherit;
 }

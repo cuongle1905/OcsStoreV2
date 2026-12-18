@@ -164,6 +164,14 @@ namespace OcsStore.Controllers
             return Ok();
         }
 
+
+        [HttpPost]
+        public IActionResult GetSaleItemView(int itemId)
+        {
+            var item = _context.SaleItemViews.FirstOrDefault(i => i.Item == itemId);
+            return Ok(item);
+        }
+
         [HttpPost]
         public IActionResult GetDataView([FromBody]DataViewPayload payload)
         {

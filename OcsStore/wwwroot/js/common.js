@@ -1050,7 +1050,8 @@ function appendSelectBox(e) {
         onValueChanged: (e.acceptCustomValue ? function (ee) { selectControlInputText(ee.element); if (typeof e.onValueChanged === "function") e.onValueChanged(ee); } : e.onValueChanged),
         placeholder: "Chọn...",
         dropDownOptions: {
-            width: "200px",
+            width: "300px",
+            height: "240px",
             position: {
                 of: `#${e.id}`,
                 at: "left bottom",
@@ -1256,6 +1257,12 @@ function normalizeWidthHeightParam(e) {
 }
 
 function normalizeSelectBoxParam(e) {
+    if (e.idField == undefined)
+        e.idField = "Id";
+
+    if (e.nameField == undefined)
+        e.nameField = "Name";
+
     if (e.acceptCustomValue == undefined) {
         e.acceptCustomValue = false;
     } else if (e.acceptCustomValue && e.onFocusIn == undefined) {
@@ -1511,11 +1518,16 @@ function showPanel(e) {
     }
 
     panel = $(`<div id="${e.id}" class="panel"></div>`).appendTo($("#mobile-page"));
+    const isCenter = (e.position == "center");
+    if (isCenter) {
+        panel.addClass("panel-center");
+    }
 
     const panelContent = $(`<div class="panel-content">`).appendTo(panel);
 
-    $(`<div class="panel-bar">`).appendTo(panelContent);
-
+    if (!isCenter) {
+        $(`<div class="panel-bar">`).appendTo(panelContent);
+    }
     const panelHeader = $(`<div class="panel-header">`).appendTo(panelContent);
     $(`<div class="panel-title">`).appendTo(panelHeader).text(e.title);
     $(`<i class="icon-x panel-close pointer" onclick="closePanel()">`).appendTo(panelHeader);
@@ -1527,7 +1539,7 @@ function showPanel(e) {
     const leftButton = $(`<div id="${e.id}-left-button">`).appendTo(panelFooter);
     const rightButton = $(`<div id="${e.id}-right-button">`).appendTo(panelFooter);
 
-    leftButton.dxButton({ text: "Đặt lại", stylingMode: "outlined", type: "default", height: "30px", onClick: e.onLeftButtonClick ?? closePanel });
+    leftButton.dxButton({ text: e.leftButtonTitle ?? "Bỏ qua", stylingMode: "outlined", type: "default", height: "30px", onClick: e.onLeftButtonClick ?? closePanel });
 
     rightButton.dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: e.onRightButtonClick ?? closePanel });
 
@@ -1541,9 +1553,76 @@ function closePanel() {
     }
 }
 
+var inputPanelConfig = {};
+function showInputPanel(e) {
+    if (e.id == undefined)
+        e.id = "input-panel";
+
+    if (e.position == undefined)
+        e.position = "center";
+
+    if (e.onRightButtonClick == undefined) {
+        e.onRightButtonClick = applyInputPanel
+    }
+
+    const panel = showPanel(e);
+    const container = $(panel.find(".panel-body")[0]);
+
+    for (const field of e.fields) {
+        const controlId = `${e.id}-${field.id}`;
+        if (field.type == "select") {
+            console.log("field type select", field.values);
+            field.control = appendSelectField({
+                id: controlId, container: container, title: field.title, dataSource: field.values,
+                onValueChanged: function (ee) {
+                    console.log("field onValueChanged", field);
+                    const selectedItem = ee.component.option("selectedItem");
+                    if (field.otherFieldsMap != undefined) {
+                        for (const [otherFieldId, attributeName] of Object.entries(field.otherFieldsMap)) {
+                            console.log(otherFieldId, attributeName);
+                            const otherField = inputPanelConfig.fields.find(f => f.id == otherFieldId);
+                            otherField.control.option("value", selectedItem[attributeName]);
+                        }
+                    }
+                }
+            });
+            $(`#${controlId}`).addClass("no-border-box");
+        } else if (field.type == "number") {
+            field.control = appendNumberField({
+                id: controlId, container: container, title: field.title, value: e.value, height: "36px"
+            });
+        }
+    }
+    inputPanelConfig = e;
+    return panel;
+}
+
+function applyInputPanel() {
+    for (const field of inputPanelConfig.fields) {
+        let controlId = `${inputPanelConfig.id}-${field.id}`;
+        console.log("onRightButtonClick field", field);
+        let value = field.control.option("value");
+        const isSelect = (field.type == "select");
+        const isNumber = (field.type == "number");
+        if (value == undefined || value == null) {
+            const action = (isSelect ? "chọn" : "nhập")
+            DevExpress.ui.dialog.alert(`Hãy ${action} ${field.title}`, "Cảnh báo");
+            return;
+        }
+        if (isNumber && field.minValue != undefined && value < field.minValue) {
+            DevExpress.ui.dialog.alert(`Hãy nhập ${field.title} >= ${field.minValue}`, "Cảnh báo");
+            return;
+        }
+        field.value = value;
+    }
+    console.log("onRightButtonClick", inputPanelConfig);
+    inputPanelConfig.onValueChanged(inputPanelConfig);
+    closePanel();
+}
+
 function showDateRangePanel(e) {
     const panel = showPanel({
-        id: "date-range-panel", title: "Khoảng thời gian",
+        id: "date-range-panel", title: "Khoảng thời gian", leftButtonTitle: "Đặt lại",
         onLeftButtonClick: resetDateRange, onRightButtonClick: applyDateRange
     });
 
@@ -1565,7 +1644,7 @@ function showDateRangePanel(e) {
 
 function showFilterPanel(e) {
     let filterPanel = showPanel({
-        id: "filter-panel", title: "Bộ lọc",
+        id: "filter-panel", title: "Bộ lọc", leftButtonTitle: "Đặt lại",
         onLeftButtonClick: resetFilter, onRightButtonClick: applyFilter
     });
 
@@ -1596,7 +1675,6 @@ function showFilterPanel(e) {
             selectByClick: true,
             selectedItemKeys: filter.SelectedValues,
             onSelectionChanged() {
-                // $('#selectedItemKeys').text(listWidget.option('selectedItemKeys').join(', '));
                 let count = divList.dxList("instance").option("selectedItemKeys").length;
                 divFieldTitle.find("span.filter-field-selected-count").text(count);
             }
@@ -2196,7 +2274,8 @@ function showDetailScreen() {
 
     let pageTitleContainer = $("#page-title-container");
     if (isLightPageHeader) {
-        pageTitleContainer.css({ "padding": "8px 16px", "border-bottom": "solid 1px #ddd" });
+        pageHeader.css({ "background-color": "transparent" });
+        pageTitleContainer.css({ "background-color": "white", "padding": "8px 16px", "border-bottom": "solid 1px #ddd" });
     } else {
         pageTitleContainer.css({ "background-color": "var(--common-color-main)", "color": "white", "padding": "4px 16px" });
     }
