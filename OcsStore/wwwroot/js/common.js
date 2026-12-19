@@ -1502,24 +1502,6 @@ function onDateRangeOptionChanged(e) {
     dateRangeControl.optionsSelectBox.option("value", null);
 }
 
-function updateContentHeights() {
-    setTimeout(() => {
-        let headerHeight = $("#page-header")[0].offsetHeight;
-        let footerHeight = $("#page-footer")[0].offsetHeight;
-        console.log("headerHeight", headerHeight, "footerHeight", footerHeight);
-
-        $("#main-content").css("top", `${headerHeight}px`);
-        $("#main-content").css("bottom", `${footerHeight}px`);
-
-        let listTop = mainList.element().offset().top - $("#main-content").offset().top;
-        console.log("listTop", listTop);
-
-        let listHeight = $("#main-content")[0].offsetHeight - listTop;
-        console.log("listHeight", listHeight);
-        // mainList.option("height", listHeight);
-    }, 300);
-}
-
 function showPanel(e) {
     let panel = $(e.id);
     console.log("showPanel ", panel);
@@ -2067,10 +2049,9 @@ function setupDataView(e) {
         pageHeader.css("padding-bottom", 0);
     }
 
-    $(`<div id="main-list" class="flex-fill"></div>`).appendTo($("#main-content"));
+    $(`<div id="main-list"></div>`).appendTo($("#main-content"));
 
     setupCommonList(e);
-    updateContentHeights();
 }
 
 function toggleHeaderSort(index) {

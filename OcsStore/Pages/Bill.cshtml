@@ -39,6 +39,10 @@
         font-weight: 600;
     }
 
+    .warning-color {
+        color: #991B1B;
+    }
+
     .stock-status-ok {
         display: flex;
         align-items: center;
@@ -49,6 +53,10 @@
         border-radius: 8px;
         font-size: 13px;
         font-weight: 600;
+    }
+
+    .ok-color {
+        color: #166534; /* Chữ & icon xanh lá đậm */
     }
 </style>
 
@@ -132,8 +140,8 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     pageTitle = isNewBill ? "Tạo đơn" : "Đơn #@(Model.Bill.Id)";
 
     isLightPageHeader = true;
-    let customerInfoDiv;
-    let dateTimeDiv;
+    var $customerInfo;
+    let $billDateTime;
     var billDate = (new Date()).getDateWithoutTime();
     var billTime = (new Date()).HHmm();
     var dateLabel, timeLabel;
@@ -141,30 +149,38 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     var addDataPopup;
     var customerId;
     var saveButton;
+    var $footerMessage, $netLabel, $vatLabelPercentLabel, $vatLabel, $grossLabel;
+    var net = 0, vatPercent = 0, vat = 0, gross = 0;
 
     $(function () {
         // $("#main-content").css("padding", "16px");
         
-        const topSection = $("<div id='top-section' class='round-section'>").appendTo($("#page-header"));
+        const topSection = $("<div id='top-section' class='round-section'>").appendTo($("#main-content"));
         topSection.css("margin", "16px 16px 12px");
 
         customerSelectBox = appendSelectField({ id: "customer-select-box", container: topSection, title: "Khách hàng", dataSource: customers, onValueChanged: customerChanged, disabled: !isNewBill });
 
         $("#customer-select-box").addClass("no-border-box");
 
-        customerInfoDiv = $("<div>").appendTo(topSection);
-        dateTimeDiv = $(`<div class='pointer mt-1' onClick='editDateTime()'>`).appendTo(topSection);
+        $customerInfo = $("<div class='label-color'>").appendTo(topSection);
+        $billDateTime = $(`<div class='pointer mt-1 label-color' onClick='editDateTime()'>`).appendTo(topSection);
         displayDateTime();
 
         setupFooter();
 
         setupList();
+
+        setupSummarySection();
+
+        updateTotal();
+
+        checkInput();
     });
 
     function setupFooter() {
         const pageFooter = $("#page-footer");
-        pageFooter.css({ "padding": "12px 16px" });
-        $(`<div id='footer-message'>`).appendTo(pageFooter);
+        pageFooter.css({ "padding": "8px 16px 12px" });
+        $footerMessage = $(`<div id='footer-message' class='mb-3'>`).appendTo(pageFooter);
         let buttonsDiv = $(`<div class='d-flex gap-3'>`).appendTo(pageFooter);
 
         appendButton({
@@ -173,20 +189,20 @@ Html.DevExtreme().DataGrid<SaleItemView>()
             onClick: ignoreData
         });
         
-        appendButton({
+        saveButton = appendButton({
             id: "save-button", container: buttonsDiv, text: 'Xác nhận giao hàng', icon: "icon-lock", width: "auto", disabled: true,
             elementAttr: { class: 'flex-fill fw-600' },
             onClick: saveData
         });
-    }
+    } 
      
-    var billDetails = [ { Item: 10, ItemName: "Cf 100RoCl", Quantity: 5, Price: 214000, Soh: 0 }, { Item: 0, ItemName: "New" }];
+    var billDetails = [ { Item: 10, ItemName: "Cf 100RoCl", Quantity: 5, Price: 214000, Soh: 0 }, { Item: 0, ItemName: "New", Quantity: 0, Price: 0 }];
 
     function setupList() {
         const listTitle = $(`<div class='round-section-title'>Dòng hàng</div>`).appendTo($("#main-content"));
         listTitle.css("margin-left", "16px")
         
-        let listDiv = $(`<div id="main-list" class='flex-fill'>`).appendTo($("#main-content"));
+        let listDiv = $(`<div id="main-list" class='no-separator'>`).appendTo($("#main-content"));
         let listConfigs = {
             dataSource: new DevExpress.data.DataSource({
                 store: new DevExpress.data.ArrayStore({
@@ -200,15 +216,15 @@ Html.DevExtreme().DataGrid<SaleItemView>()
                 if (data.Item > 0) {
                     const div = $(`<div class='round-section'>`);
 
-                    const divItemNameValue = $(`<div class='d-flex fs-11 fw-600 color-default'>`).appendTo(div);
+                    const divItemNameValue = $(`<div class='d-flex fs-11 fw-600'>`).appendTo(div);
                     $(`<div>${data.ItemName}</div>`).appendTo(divItemNameValue);
                     const value = numberFormatter.format(data.Quantity * data.Price);
                     $(`<div class='ms-auto'>${value} đ</div>`).appendTo(divItemNameValue);
 
-                    $(`<div class='mt-2'> ${numberFormatter1.format(data.Quantity)} kg &times; ${numberFormatter1.format(data.Price)} đ/kg
+                    $(`<div class='mt-2 label-color'> ${numberFormatter1.format(data.Quantity)} kg &times; ${numberFormatter1.format(data.Price)} đ/kg
                     </div>`).appendTo(div);
 
-                    $(`<div class='border-top mt-3 pt-3'>Tồn hiện có <span class='fw-600 color-default'>${data.Soh} kg</span></div>`).appendTo(div);
+                    $(`<div class='border-top mt-3 pt-3'><span class='label-color'>Tồn hiện có</span><span class='fw-600 ms-2'>${data.Soh} kg</span></div>`).appendTo(div);
 
                     if (data.Soh < data.Quantity) {
                         const requiredQuantity = data.Quantity - data.Soh;
@@ -235,9 +251,23 @@ Html.DevExtreme().DataGrid<SaleItemView>()
             }
         }
         mainList = listDiv.dxList(listConfigs).dxList('instance');
+    }
 
-        updateContentHeights();
-    } 
+    function setupSummarySection() {
+        const $summarySection = $(`<div class='round-section' style="margin: 0 16px 12px">`).appendTo($("#main-content"));
+
+        const $netSection = $(`<div class='d-flex align-items-center'>`).appendTo($summarySection);
+        $(`<div class='label-color'>Cộng tiền hàng</div>`).appendTo($netSection);
+        $netLabel = $(`<div class='ms-auto fw-600'>0</div>`).appendTo($netSection);
+        
+        const $vatSection = $(`<div class='d-flex align-items-center'>`).appendTo($summarySection);
+        $vatLabelPercentLabel = $(`<div class='label-color py-2 pointer' onClick='editVAT()'>VAT 0%</div>`).appendTo($vatSection);
+        $vatLabel = $(`<div class='ms-auto fw-600'>0</div>`).appendTo($vatSection);
+        
+        const $grossSection = $(`<div class='d-flex align-items-center border-top'>`).appendTo($summarySection);
+        $(`<div class='fw-600 fs-11 mt-2'>Tổng thanh toán</div>`).appendTo($grossSection);
+        $grossLabel = $(`<div class='ms-auto fw-600 fs-11'>0</div>`).appendTo($grossSection);
+    }
 
     function produce(itemId, quantity) {
         console.log("Produce", itemId, quantity);
@@ -270,7 +300,8 @@ Html.DevExtreme().DataGrid<SaleItemView>()
                         detail.ItemName = result.ItemName;
                         detail.Soh = result.Soh;
                         reloadList();
-                        updateContentHeights();
+                        updateTotal();
+                        checkInput();
                     },
                     error: handleAjaxError
                 });
@@ -294,12 +325,12 @@ Html.DevExtreme().DataGrid<SaleItemView>()
             customerInfo.push(customer.Phone);
 
         if (customerInfo.length > 0) {
-            customerInfoDiv.html(customerInfo.join(" &middot; "));
+            $customerInfo.html(customerInfo.join(" &middot; "));
         } else {
-            customerInfoDiv.html("");
+            $customerInfo.html("");
         }
 
-        updateContentHeights();
+        checkInput();
     }
 
     function editDateTime() {
@@ -315,7 +346,56 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     }
     
     function displayDateTime() {
-        dateTimeDiv.html([billDate.ddMMyyyy(), billTime].join(" &middot; "));
+        $billDateTime.html([billDate.ddMMyyyy(), billTime].join(" &middot; "));
+    }
+
+    function editVAT() {
+        showInputNumberPopup({ title: `VAT hóa đơn`, value: vatPercent, suffix: "%", onValueChanged: onVATChanged });
+    }
+    
+    function onVATChanged(newValue, oldValue) {
+        console.log("onVATChanged", newValue);
+        vatPercent = newValue;
+        updateTotal();
+        return true;
+    }
+
+    function updateTotal() {
+        net = billDetails.reduce((sum, item) => sum + item.Quantity * item.Price, 0);
+        console.log("net", net);
+        $netLabel.text(numberFormatter.format(net));
+        
+        $vatLabelPercentLabel.text(`VAT ${vatPercent}%`);
+
+        vat = Math.round(net * vatPercent / 100);
+        $vatLabel.text(numberFormatter.format(vat));
+
+        gross = net + vat;
+        $grossLabel.text(numberFormatter.format(gross));
+    }
+
+    function checkInput() {
+        const isValidInput = checkCustomerInput() && checkDetailsInput();
+        saveButton.option("disabled", !isValidInput);
+        $footerMessage.removeClass(isValidInput ? "warning-color" : "ok-color");
+        $footerMessage.addClass(isValidInput ? "ok-color" : "warning-color");
+        return isValidInput;
+    }
+
+    function checkDetailsInput() {
+        if (billDetails.find(d => d.Soh < d.Quantity) != undefined) {
+            $footerMessage.text("Còn thiếu 1 dòng thành phẩm. Bấm Trộn ngay để tiếp tục.");
+            return false;
+        }
+        return true;
+    }
+    
+    function checkCustomerInput() {
+        if (customerSelectBox.option("value") == undefined) {
+            $footerMessage.text("Hãy chọn Khách hàng để tiếp tục.");
+            return false;
+        }
+        return true;
     }
 
     function ignoreData() {
