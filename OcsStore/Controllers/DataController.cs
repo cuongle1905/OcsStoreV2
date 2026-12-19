@@ -173,6 +173,13 @@ namespace OcsStore.Controllers
         }
 
         [HttpPost]
+        public IActionResult GetMaterials(int itemId)
+        {
+            var data = _context.ItemMaterialViews.AsNoTracking().Where(i => i.Item == itemId);
+            return Ok(data);
+        }
+
+        [HttpPost]
         public IActionResult GetDataView([FromBody]DataViewPayload payload)
         {
             var data = _context.BillViews;
