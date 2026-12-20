@@ -10,13 +10,13 @@
     bool canManageSales = Session.HasPermission(Request, Permission.ManageSales);
     long unixSeconds = Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Request);
 }
-
 @section HeadSection {
     <script src="~/js/billing.js?v@(unixSeconds)"></script>
 }
 <script>
     pageTitle = "Bán hàng";
     cellLinkUrl = 'bill?sourceUrl=sales';
+    deleteUrl = '@Url.Action("DeleteBill", "Sales")';
     cancelBillPaymentUrl = '@Url.Action("CancelBillPayment", "Sales")';
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
     var canManageSales = @(canManageSales);
@@ -35,23 +35,19 @@
                 { title: "Tổng thành tiền", field: "TotalValue", unit: "đ" }
             ],
             listMarginTop: "8px",
+            deleteActionName: "hủy đơn hàng",
             itemTemplate: function (data) {
-                const link = `${cellLinkUrl}&id=${data.Id}`;
                 const amount = numberFormatter.format(data.TotalValue);
                 return $(`<div>
-                            <a href='${link}' class='text-link'>
-                                <div class='d-flex'>
-                                    <div class='fs-12 fw-800'>${data.CustomerName}</div>
-                                    <div class='fs-12 fw-800 ms-auto'>${amount}<span class='ms-1 text-decoration-underline'>đ</span></div>
-                                </div>
-                            </a>
+                            <div class='d-flex'>
+                                <div class='fs-12 fw-800'>${data.CustomerName}</div>
+                                <div class='fs-12 fw-800 ms-auto'>${amount}<span class='ms-1 text-decoration-underline'>đ</span></div>
+                            </div>
                             <div class='d-flex mt-2'>
-                                <a href='${link}' class='text-link'>
-                                    <div>
-                                        <div>${data.Desc}</div>
-                                        <div class='mt-2'>#${data.Id} • ${data.Time}</div>
-                                    </div>
-                                </a>
+                                <div>
+                                    <div>${data.Desc.replace('•', '&middot;')}</div>
+                                    <div class='mt-2'>#${data.Id} &middot; ${data.Time}</div>
+                                </div>
                                 <div class='ms-auto text-end'>
                                     <div class='pb-1' onClick='editVAT(${data.Id})'>VAT: ${data.VatPercent}%</div>
                                     <div class='mt-auto ${data.Paid ? "paid-label" : "unpaid-label"}' onClick='updateBillPayment(${data.Id}, ${!data.Paid}, "${data.CustomerName} ${amount}đ");'>${data.Paid ? "Đã thanh toán" : "Chưa thanh toán"}</div>

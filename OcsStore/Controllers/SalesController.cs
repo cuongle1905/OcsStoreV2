@@ -98,6 +98,7 @@ namespace OcsStore.Controllers
                 detail.Id = detailId++;
                 detail.Bill = bill.Id;
                 detail.Ordinal = i + 1;
+                detail.Unit = 1;
 
                 _context.BillDetails.Add(detail);
                 _context.SaveChanges();

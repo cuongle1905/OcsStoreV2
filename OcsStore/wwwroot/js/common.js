@@ -100,6 +100,11 @@ var dataViewConfig = {
 var summaryItems = [];
 var onListLoad = function () { };
 
+function getCurrentDateTime() {
+    const now = new Date();
+    return [now.getDateWithoutTime(), now.HHmm()];
+}
+
 function defaultOnGridContentReady(e) {
     $(".dx-header-row > td").css("text-align", "center");
 
@@ -212,7 +217,7 @@ String.prototype.lowercaseFirstLetter = function () {
     return this.charAt(0).toLowerCase() + this.slice(1);
 };
 
-var deleteUrl = '@Url.Action("Delete", "Item")';
+var deleteUrl = '';
 var deleteRowKeyFields = [];
 
 function deleteRowData(rowIndex) {
@@ -1998,6 +2003,7 @@ function appendCreateButtonAtPageTitle(e) {
 function setupDataView(e) {
     $("html").css("font-size", "12.4px");
     $("html, body").css({ "height": "100%", "overflow": "hidden" });
+    $("#main-content").css("padding", "0");
 
     dataViewConfig.Name = e.Name;
     dataViewConfig.filters = e.filters;
@@ -2173,11 +2179,37 @@ function setupCommonList(e) {
     let listConfig = {
         dataSource: listData, height: 600, grouped: hasGroup, collapsibleGroups: true, pageLoadMode: 'scrollBottom', group: 'Date',
         itemTemplate: e.itemTemplate,
-        onSelectionChanged() {
-            let keys = listWidget.option('selectedItemKeys');
-            if (keys.length > 0)
-                location.href = cellLinkUrl + "?id=" + keys[0];
-        },
+        selectionMode: "none", // Disables selection and its highlight
+        focusStateEnabled: false, // Optional: also removes the gray focus ring/background on click
+        activeStateEnabled: false,
+        hoverStateEnabled: false,
+        allowItemDeleting: e.onItemDelete != undefined || deleteUrl.length > 0 ? true : false,
+        itemDeleteMode: "slideButton", // Hoặc "slideButton" để hiện nút xác nhận trước khi xóa
+        onItemDeleting: e.onItemDelete ?? function (e1) {
+            const d = $.Deferred();
+            e1.cancel = d.promise();
+            var data = e1.itemData;
+            console.log("deleteListItem", data);
+            const actionName = e.deleteActionName ?? "xóa dữ liệu";
+
+            DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn ${e.deleteActionName ?? actionName}?</i>`, "Xác nhận").then(function (dialogResult) {
+                if (dialogResult) {
+                    $.ajax({
+                        url: deleteUrl,
+                        method: "POST",
+                        "data": data,
+                        success: function (result) {
+                            DevExpress.ui.dialog.alert(`Đã ${actionName}.`, "Thông báo").then(function(dialogResult) {
+                                reloadList();
+                            });
+                        },
+                        error: handleAjaxError
+                    });
+                } else {
+                    d.resolve(true);
+                }
+            });
+        }
     };
 
     if (hasGroup) {
@@ -2224,12 +2256,12 @@ function editListItemDateTime(id, targetIdField) {
     showInputDateTimePopup({ dataId: targetId, date: new Date(data.Date), time: data.Time });
 }
 
-function deleteListItem(id) {
+function deleteListItem(id, confirmMessage) {
     var data = getListItemData(mainList, id);
     console.log("deleteListItem", data);
     const name = data.Name ?? "dữ liệu";
 
-    DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn xóa ${name}?</i>`, "Xác nhận").then(function (dialogResult) {
+    DevExpress.ui.dialog.confirm(confirmMessage ?? `<i>Bạn có chắc chắn muốn xóa ${name}?</i>`, "Xác nhận").then(function (dialogResult) {
         if (dialogResult) {
             $.ajax({
                 url: deleteUrl,
@@ -2240,6 +2272,9 @@ function deleteListItem(id) {
                 },
                 error: handleAjaxError
             });
+            return true;
+        } else {
+            return false;
         }
     });
 }

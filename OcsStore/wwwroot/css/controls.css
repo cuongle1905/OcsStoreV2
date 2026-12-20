@@ -263,12 +263,19 @@
 .dx-checkbox-icon {
     width: 18px;
     height: 18px;
+    border-radius: 4px;
+}
+
+.dx-checkbox-text {
+    padding-left: 8px;
 }
 
 .dx-checkbox-checked .dx-checkbox-icon {
     font: 12px / 1em DXIcons;
-    color: var(--blue);
+    background-color: var(--blue);
+    color: white;
     text-align: center;
+    border: none;
 }
 
 .dx-box-item-content {
