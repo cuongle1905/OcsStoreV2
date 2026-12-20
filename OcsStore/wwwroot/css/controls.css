@@ -1,4 +1,4 @@
-﻿.dx-button-mode-outlined.dx-button-default {
+.dx-button-mode-outlined.dx-button-default {
     border-color: var(--common-color-main);
     color: var(--common-color-main);
 }
@@ -7,9 +7,9 @@
     color: var(--common-color-main);
 }
 
-.dx-button-mode-contained.dx-button-default {
+/*.dx-button-mode-contained.dx-button-default {
     filter: drop-shadow(#ccc 0px 0px 2px);
-}
+}*/
 
 .dx-button-mode-contained.dx-button-default.dx-state-hover {
     background-color: var(--common-color-main-light);
@@ -65,7 +65,7 @@
 }
 
 .dx-button-has-text .dx-button-content {
-    padding: 0.5rem 1rem;
+    padding: 0.6rem 1rem;
 }
 
 .dx-popup-content {
@@ -263,12 +263,19 @@
 .dx-checkbox-icon {
     width: 18px;
     height: 18px;
+    border-radius: 4px;
+}
+
+.dx-checkbox-text {
+    padding-left: 8px;
 }
 
 .dx-checkbox-checked .dx-checkbox-icon {
     font: 12px / 1em DXIcons;
-    color: var(--blue);
+    background-color: var(--blue);
+    color: white;
     text-align: center;
+    border: none;
 }
 
 .dx-box-item-content {

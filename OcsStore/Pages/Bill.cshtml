@@ -9,84 +9,60 @@
 
     bool isNewBill = Model.Bill.Id == 0;
 }
+
 <style>
+    :root {
+        --bs-font-sans-serif: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html {
+        font-size: 12.4px;
+    }
+
+    #main-content {
+        padding: 0;
+    }
+
+    .field-title {
+        font-size: 1rem;
+    }
+
+    .dx-list-item-content {
+        padding: 4px 16px;
+    }
+
+    .stock-warning {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background-color: #FEF2F2;
+        color: #991B1B;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .warning-color {
+        color: #991B1B;
+    }
+
+    .stock-status-ok {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background-color: #ECFDF5; /* Nền xanh lá nhạt */
+        color: #166534; /* Chữ & icon xanh lá đậm */
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .ok-color {
+        color: #166534; /* Chữ & icon xanh lá đậm */
+    }
 </style>
-
-<div id="top-section" class="round-section">
-
-</div>
-
-<div id="total-section" class="mt-2"></div>
-
-@* (
-Html.DevExtreme().DataGrid<BillDetailView>()
-    .ID("main-grid")
-    .RemoteOperations(false)
-    .ShowBorders(true)
-    .ShowRowLines(true)
-    .WordWrapEnabled(true)
-    .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(false))
-    .OnContentReady("defaultOnGridContentReady")
-    .Columns(columns =>
-    {
-        columns.AddFor(m => m.ItemName).Caption("Tên hàng").Width(125).Alignment(HorizontalAlignment.Left).FixedPosition(HorizontalEdge.Left).Fixed(true).AllowEditing(true);
-        var col = columns.AddFor(m => m.Quantity).Caption("Số lượng").Width(55).Alignment(HorizontalAlignment.Right).SetCellValue("calculateRowTotal");
-        GridUI.FormatNumberColumn(col, true);
-
-        columns.AddFor(m => m.Unit).Caption("Đơn vị").Width(68).Alignment(HorizontalAlignment.Left)
-            .Lookup(lookup => lookup
-                .DataSource(ds => ds.Mvc().Controller("Item").LoadAction("GetUnits").LoadMethod("POST").Key("Id"))
-                .ValueExpr("Id")
-                .DisplayExpr("Name")
-                .AllowClearing(false)
-            )
-            .EditorOptions(new { acceptCustomValue = false, searchEnabled = false });
-            
-        col = columns.AddFor(m => m.Price).Caption("Giá").Width(64).Alignment(HorizontalAlignment.Right).SetCellValue("calculateRowTotal");
-        GridUI.FormatNumberColumn(col);
-
-        columns.AddFor(m => m.Value).Caption("Thành tiền").Width(70).Alignment(HorizontalAlignment.Right).Format("#,##0").AllowEditing(false);
-    })
-    .Editing(e => e.AllowUpdating(isNewBill).Mode(GridEditMode.Batch))
-    .Summary(s => s
-        .TotalItems(items =>
-        {
-            items.AddFor(m => m.Value).Name("ValueSummary")
-                 .SummaryType(SummaryType.Sum)
-                 .DisplayFormat("{0}")
-                 .ValueFormat("#,##0");
-        })
-        .RecalculateWhileEditing(true) // Crucial for dynamic total calculation
-    )
-) *@
-
-<div id="popup-container"></div>
-
-@* @(
-Html.DevExtreme().DataGrid<SaleItemView>()
-    .ID("sale-items-grid")
-    .RemoteOperations(false)
-    .ShowBorders(true)
-    .ShowRowLines(true)
-    .WordWrapEnabled(true)
-    .Sorting(s => s.Mode(GridSortingMode.None))
-    .Paging(p => p.Enabled(false))
-    .OnContentReady("defaultOnGridContentReady")
-    .Columns(columns =>
-    {
-        columns.AddFor(m => m.Selected).Caption("Chọn").Width(50).Fixed(true).FixedPosition(HorizontalEdge.Left).AllowEditing(true);
-
-        columns.AddFor(m => m.ItemName).Caption("Hàng hóa").Width(130).Fixed(true).FixedPosition(HorizontalEdge.Left).AllowEditing(false);
-
-        var col = columns.AddFor(m => m.LastProcessingQuantity).Caption("Số lượng trộn cuối (kg)").Format("#,##0").Width(80).AllowEditing(false);
-        GridUI.FormatNumberColumn(col);
-
-        col = columns.AddFor(m => m.Soh).Caption("Tồn kho (kg)").Format("#,##0").Width(70).AllowEditing(false);
-        GridUI.FormatNumberColumn(col);
-    })
-    .Editing(e => e.AllowUpdating(true).Mode(GridEditMode.Batch))
-) *@
 
 <script>
     var customerSelectBox;
@@ -95,112 +71,205 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     var billDetails = @Html.Raw(Json.Serialize(Model.BillDetails));
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
     var saleItems = @Html.Raw(Json.Serialize(Model.SaleItems));
+    saleItems = saleItems.map(item => ({ Id: item.Item, Name: item.ItemName, Price: item.SalePrice }));
     var isNewBill = @(isNewBill);
     pageTitle = isNewBill ? "Tạo đơn" : "Đơn #@(Model.Bill.Id)";
 
     isLightPageHeader = true;
-    let customerInfoDiv;
-    let dateTimeDiv;
-    var billDate = (new Date()).getDateWithoutTime();
-    var billTime = (new Date()).HHmm();
+    var $customerInfo;
+    let $billDateTime;
+    var [billDate, billTime] = getCurrentDateTime();
     var dateLabel, timeLabel;
 
     var addDataPopup;
     var customerId;
-    var grid;
-    let vatNumberBox;
-    var vatPercent = 0;
-    let vatDiv;
-    let totalDiv;
+    var saveButton;
+    var $footerMessage, $netLabel, $vatLabelPercentLabel, $vatLabel, $grossLabel;
+    var net = 0, vatPercent = 0, vat = 0, gross = 0;
+    var debitCheckBox;
 
     $(function () {
-        $("#main-content").css("padding", "16px");
+        // $("#main-content").css("padding", "16px");
         
-        const topSection = $("#top-section");
+        const $topSection = $("<div id='top-section' class='round-section'>").appendTo($("#main-content"));
+        $topSection.css({ "margin": "16px 16px 12px", "padding-bottom": "8px" });
 
-        customerSelectBox = appendSelectField({ id: "customer-select-box", container: topSection, title: "Khách hàng", dataSource: customers, onValueChanged: customerChanged, disabled: !isNewBill });
+        customerSelectBox = appendSelectField({ id: "customer-select-box", container: $topSection, title: "Khách hàng", dataSource: customers, onValueChanged: customerChanged, disabled: !isNewBill });
 
         $("#customer-select-box").addClass("no-border-box");
 
-        customerInfoDiv = $("<div>").appendTo(topSection);
-        dateTimeDiv = $(`<div class='pointer mt-1' onClick='editDateTime()'>`).appendTo(topSection);
+        $customerInfo = $("<div class='label-color'>").appendTo($topSection);
+        $billDateTime = $(`<div class='pointer mt-1 label-color' onClick='editDateTime()'>`).appendTo($topSection);
         displayDateTime();
-
-        // const dateTimeBoxes = appendDateTimeFields({ container: topSection, dateWidth: "14rem", timeWidth: "10rem", disabled: !isNewBill });
-        // dateBox = dateTimeBoxes.dateBox;
-        // timeBox = dateTimeBoxes.timeBox;
-
-        // grid = $("#main-grid").dxDataGrid("instance");
         
-        // const totalSection = $("#total-section");
-        // $("#main-grid").first().append(totalSection);
-        // $("#main-grid").css("height", "50%");
+        const $debitSection = $(`<div class='mt-3 border-top'>`).appendTo($topSection);
+        const $debitCheckBox = $(`<div>`).appendTo($debitSection);
+        debitCheckBox = $debitCheckBox.dxCheckBox({
+            text: "Ghi nợ",
+            elementAttr: { class: "py-2 mt-2" }
+        }).dxCheckBox("instance");
 
-        // const totalContainer = appendFlexContainer({ container: totalSection, gap: 4 });
-        // totalContainer.addClass("justify-content-end pe-2");
-        // vatNumberBox = appendNumberField({ id: "vat-box", container: totalContainer, title: "VAT %", suffix: "%", width: "6rem", decimals: 0, onValueChanged: vatChanged });
+        setupFooter();
 
-        // vatDiv = appendLabelField({ container: totalContainer, title: "VAT" });
-        // vatDiv.addClass("bold text-end");
-        // vatDiv.text("0");
+        setupList();
 
-        // totalDiv = appendLabelField({ container: totalContainer, title: "Tổng cộng" });
-        // totalDiv.addClass("bold text-end");
-        // totalDiv.text("0");
+        setupSummarySection();
 
-        // if (isNewBill) {
-        //     addButton = appendButtonToGrid({style: "text", position: "top", onClick: showAddItemPopup});
-        //     appendUndoSaveButtonsToGrid();
-        // } else {
-        //     appendButtonToGrid({ gridId: "main-grid", level: 2, action: "delete", width: "50%", text: "Hủy", onClick: deleteData });
-        // }
+        updateBillTotal();
 
-        // itemsGrid = $("#sale-items-grid").dxDataGrid("instance");
-
-
-        // debitCheckBox = appendCheckField( { id: "debit-check-box", container: customerContainer, text: "Ghi nợ", width: "5rem", disabled: !isNewBill } );
-
-        // $("#sale-items-grid").css("visibility", "hidden");
-        // addDataPopup = $("#popup-container").dxPopup({
-        //     width: "auto",
-        //     height: "auto",
-        //     visible: false,
-        //     dragEnabled: true,
-        //     hideOnOutsideClick: true,
-        //     showTitle: true,
-        //     title: "Chọn sản phẩm",
-        //     contentTemplate: function() {
-        //         return $("<div />").append($("#sale-items-grid"));
-        //     },
-        //     toolbarItems: [{
-        //         widget: "dxButton",
-        //         toolbar: "bottom",
-        //         location: "center",
-        //         options: {
-        //             width: "auto",
-        //             height: "auto",
-        //             text: "Bỏ qua",
-        //             stylingMode: "outlined",
-        //             onClick: function() {
-        //                 addDataPopup.hide();
-        //             }
-        //         }
-        //     }, {
-        //         widget: "dxButton",
-        //         toolbar: "bottom",
-        //         location: "center",
-        //         options: {
-        //             width: "auto",
-        //             height: "auto",
-        //             text: "Thêm vào đơn hàng",
-        //             stylingMode: "contained",
-        //             onClick: addItems
-        //         }
-        //     }]
-        // }).dxPopup("instance");
-        
-        // loadBill();
+        checkInput();
     });
+
+    function setupFooter() {
+        const pageFooter = $("#page-footer");
+        pageFooter.css({ "padding": "8px 16px 12px" });
+        $footerMessage = $(`<div id='footer-message' class='mb-3'>`).appendTo(pageFooter);
+        let buttonsDiv = $(`<div class='d-flex gap-3'>`).appendTo(pageFooter);
+
+        appendButton({
+            id: "ignore-button", container: buttonsDiv, text: 'Hủy', style: "outlined", type: "normal", width: "auto",
+            elementAttr: { class: 'flex-fill' },
+            onClick: ignoreData
+        });
+        
+        saveButton = appendButton({
+            id: "save-button", container: buttonsDiv, text: 'Xác nhận giao hàng', icon: "icon-lock", width: "auto", disabled: true,
+            elementAttr: { class: 'flex-fill fw-600' },
+            onClick: saveData
+        });
+    } 
+     
+    var billDetails = [{ Item: 0, ItemName: "New", Quantity: 0, Price: 0 }];
+
+    function setupList() {
+        const listTitle = $(`<div class='round-section-title'>Dòng hàng</div>`).appendTo($("#main-content"));
+        listTitle.css("margin-left", "16px")
+        
+        let listDiv = $(`<div id="main-list" class='no-separator'>`).appendTo($("#main-content"));
+        let listConfigs = {
+            dataSource: new DevExpress.data.DataSource({
+                store: new DevExpress.data.ArrayStore({
+                    key: 'Id',
+                    data: billDetails,
+                })
+            }),
+            selectionMode: "none", // Disables selection and its highlight
+            focusStateEnabled: false, // Optional: also removes the gray focus ring/background on click
+            activeStateEnabled: false,
+            hoverStateEnabled: false,
+            itemTemplate: function (data) {
+                console.log("itemTemplate", data);
+                if (data.Item > 0) {
+                    const div = $(`<div class='round-section'>`);
+
+                    const $divItemNameValue = $(`<div class='d-flex align-items-center fs-11 fw-600'>`).appendTo(div);
+                    $(`<div>${data.ItemName}</div>`).appendTo($divItemNameValue);
+                    const value = numberFormatter.format(data.Quantity * data.Price);
+                    $(`<div class='ms-auto'>${value} đ</div>`).appendTo($divItemNameValue);
+                    $(`<i class='icon-trash pointer fw-400 ms-2 p-2 gray' onClick='deleteDetail(${data.Item});'></i>`).appendTo($divItemNameValue);
+
+                    $(`<div class='mt-2 label-color'> ${numberFormatter1.format(data.Quantity)} kg &times; ${numberFormatter1.format(data.Price)} đ/kg
+                    </div>`).appendTo(div);
+
+                    $(`<div class='border-top mt-3 pt-3'><span class='label-color'>Tồn hiện có</span><span class='fw-600 ms-2'>${data.Soh} kg</span></div>`).appendTo(div);
+
+                    if (data.Soh < data.Quantity) {
+                        const requiredQuantity = data.Quantity - data.Soh;
+                        $(`<div class='stock-warning mt-3 mb-3'><i class='icon-circle-exclamation-point'></i>Thiếu ${requiredQuantity} kg thành phẩm</div>`).appendTo(div);
+
+                        appendButton({
+                            container: div, text: `Trộn ngay ${requiredQuantity} kg`, icon: "bi bi-plus", width: "100%",
+                            onClick: function () {
+                                produce(data.Item, data.ItemName, requiredQuantity);
+                            }
+                        });
+
+                    } else {
+                        $(`<div class='stock-status-ok mt-3'><i class='icon-check'></i>Đủ hàng</div>`).appendTo(div);
+                    }
+
+                    return div;
+
+                } else {
+                    const div = $(`<div class='list-item-add pointer mb-3' onClick='addDetail();'><i class='icon-plus me-1 fs-08'></i>Thêm dòng hàng</div>`);
+                    return div;
+                }
+            }
+        }
+        mainList = listDiv.dxList(listConfigs).dxList('instance');
+    }
+
+    function setupSummarySection() {
+        const $summarySection = $(`<div class='round-section' style="margin: 0 16px 12px">`).appendTo($("#main-content"));
+
+        const $netSection = $(`<div class='d-flex align-items-center'>`).appendTo($summarySection);
+        $(`<div class='label-color'>Cộng tiền hàng</div>`).appendTo($netSection);
+        $netLabel = $(`<div class='ms-auto fw-600'>0</div>`).appendTo($netSection);
+        
+        const $vatSection = $(`<div class='d-flex align-items-center'>`).appendTo($summarySection);
+        $vatLabelPercentLabel = $(`<div class='label-color py-2 pointer' onClick='editVAT()'>VAT 0%</div>`).appendTo($vatSection);
+        $vatLabel = $(`<div class='ms-auto fw-600'>0</div>`).appendTo($vatSection);
+        
+        const $grossSection = $(`<div class='d-flex align-items-center border-top'>`).appendTo($summarySection);
+        $(`<div class='fw-600 fs-11 mt-2'>Tổng thanh toán</div>`).appendTo($grossSection);
+        $grossLabel = $(`<div class='ms-auto fw-600 fs-11'>0</div>`).appendTo($grossSection);
+    }
+
+    function addDetail() {
+        const addedItemIds = billDetails.map(d => d.Item);
+        const unselectedItemIds = saleItems.filter(item => !addedItemIds.includes(item.Id));
+
+        const inputFields = [
+            {
+                id: "product", title: "Sản phẩm", type: "select", values: unselectedItemIds,
+                otherFieldsMap: { "price": "Price" }
+            },
+            { id: "quantity", title: "Số lượng (kg)", type: "number", minValue: 1, format: "#,##0.#" },
+            { id: "price", title: "Giá bán (đ)", type: "number" }
+        ];
+
+        showInputPanel({
+            title: "Thêm dòng hàng", fields: inputFields,
+            onValueChanged: function(e) {
+                console.log("input panel values changed", e);
+                let detail = { Item: e.fields[0].value, Quantity: e.fields[1].value, Price: e.fields[2].value, UnitName: "kg" };
+                billDetails.splice(-1, 0, detail);
+                loadSohForDetail(detail);
+            }
+        });
+    }
+
+    function loadSohForDetail(detail) {
+        $.ajax({
+            url: '@Url.Action("GetSaleItemView", "Data")',
+            method: "POST",
+            data: { itemId: detail.Item },
+            success: function (result) {
+                detail.ItemName = result.ItemName;
+                detail.Soh = result.Soh;
+                reloadBillDetails();
+            },
+            error: handleAjaxError
+        });
+    }
+
+    function deleteDetail(itemId) {
+        DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn xóa dòng hàng?</i>", "Xác nhận").then(function (dialogResult) {
+            if (dialogResult) {
+                const index = billDetails.findIndex(d => d.Item === itemId);
+                if (index !== -1) {
+                    billDetails.splice(index, 1);
+                    reloadBillDetails();
+                }
+            }
+        });
+    }
+
+    function reloadBillDetails() {
+        reloadList();
+        updateBillTotal();
+        checkInput();
+    }
 
     function customerChanged(e) {
         customerId = e.value;
@@ -218,10 +287,12 @@ Html.DevExtreme().DataGrid<SaleItemView>()
             customerInfo.push(customer.Phone);
 
         if (customerInfo.length > 0) {
-            customerInfoDiv.html(customerInfo.join(" &middot; "));
+            $customerInfo.html(customerInfo.join(" &middot; "));
         } else {
-            customerInfoDiv.html("");
+            $customerInfo.html("");
         }
+
+        checkInput();
     }
 
     function editDateTime() {
@@ -237,154 +308,226 @@ Html.DevExtreme().DataGrid<SaleItemView>()
     }
     
     function displayDateTime() {
-        dateTimeDiv.html([billDate.ddMMyyyy(), billTime].join(" &middot; "));
+        $billDateTime.html([billDate.ddMMyyyy(), billTime].join(" &middot; "));
     }
 
-    // function loadBill() {
-    //     if (!isNewBill) {
-    //         const date = new Date(bill.Date);
-    //         console.log("loadBill date", date);
-    //         dateBox.option("value", date);
+    function editVAT() {
+        showInputNumberPopup({ title: `VAT hóa đơn`, value: vatPercent, suffix: "%", onValueChanged: onVATChanged });
+    }
+    
+    function onVATChanged(newValue, oldValue) {
+        console.log("onVATChanged", newValue);
+        vatPercent = newValue;
+        updateBillTotal();
+        return true;
+    }
 
-    //         const time = bill.Time.split(':');
-    //         date.setHours(time[0], time[1]);
-    //         timeBox.option("value", date);
+    function updateBillTotal() {
+        net = billDetails.reduce((sum, item) => sum + item.Quantity * item.Price, 0);
+        console.log("net", net);
+        $netLabel.text(numberFormatter.format(net));
+        
+        $vatLabelPercentLabel.text(`VAT ${vatPercent}%`);
 
-    //         customerSelectBox.option("value", bill.Customer);
-    //         debitCheckBox.option("value", !bill.Paid);
+        vat = Math.round(net * vatPercent / 100);
+        $vatLabel.text(numberFormatter.format(vat));
 
-    //         vatNumberBox.option("value", bill.VatPercent);
-    //     }
-    //     grid.option("dataSource", billDetails);
-    // }
+        gross = net + vat;
+        $grossLabel.text(numberFormatter.format(gross));
+    }
 
-    // function vatChanged(e) {
-    //     vatPercent = e.value;
-    //     updateTotal();
-    // }
+    function checkInput() {
+        const isValidInput = checkCustomerInput() && checkDetailsInput();
+        saveButton.option("disabled", !isValidInput);
 
-    // function updateTotal() {
-    //     let sum = 0;
-    //     try {
-    //         sum = grid.getTotalSummaryValue("ValueSummary")
-    //     } catch {
-    //         sum = billDetails.reduce((total, detail) => total + detail.Value, 0);
-    //     }
+        $footerMessage.removeClass(isValidInput ? "warning-color" : "ok-color");
+        $footerMessage.addClass(isValidInput ? "ok-color" : "warning-color");
+        if (isValidInput) {
+            $footerMessage.text("Tất cả dòng hàng đã đủ thành phẩm.");
+        }
+        return isValidInput;
+    }
 
-    //     const vat = Math.round(sum * vatPercent / 100);
-    //     vatDiv.text(vat.toLocaleString());
-    //     const total = sum + vat;
-    //     totalDiv.text(total.toLocaleString());
-    // }
+    function checkDetailsInput() {
+        if (billDetails.length <= 1) {
+            $footerMessage.text("Hãy thêm dòng hàng để tiếp tục.");
+            return false;
+        }
+        if (billDetails.find(d => d.Soh < d.Quantity) != undefined) {
+            $footerMessage.text("Còn thiếu 1 dòng thành phẩm. Bấm Trộn ngay để tiếp tục.");
+            return false;
+        }
+        return true;
+    }
+    
+    function checkCustomerInput() {
+        if (customerSelectBox.option("value") == undefined) {
+            $footerMessage.text("Hãy chọn Khách hàng để tiếp tục.");
+            return false;
+        }
+        return true;
+    }
 
-    // function showAddItemPopup() {
-    //     $("#sale-items-grid").css("visibility", "visible");
-    //     const filteredItems = saleItems.filter(i => billDetails.find(j => j.Item == i.Item) == undefined);
-    //     for (const item of filteredItems) {
-    //         item.Selected = false;
-    //     }
-    //     itemsGrid.option("dataSource", filteredItems);
-    //     addDataPopup.show();
-    // }
+    function ignoreData() {
+        location.href = goBackUrl;
+    }
 
-    // function addItems() {
-    //     var items = getGridSelectedRowData(itemsGrid);
-    //     for (const item of items) {
-    //         var billDetail = {};
-    //         billDetail.Item = item.Item;
-    //         billDetail.ItemName = item.ItemName;
-    //         billDetail.Unit = item.Unit;
-    //         billDetail.Quantity = Math.min((item.LastProcessingQuantity != null ? item.LastProcessingQuantity : 0), item.Soh) / item.BuExchange;
-    //         billDetail.Price = (item.SalePrice != null ? item.SalePrice : 0);
-    //         billDetail.Discount = 0;
-    //         billDetail.Value = billDetail.Quantity * billDetail.Price;
-    //         billDetails.push(billDetail);
-    //     }
-    //     console.log("new billDetails", billDetails);
+    function saveData() {
+        DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn lưu đơn hàng?</i>", "Xác nhận").then(function (dialogResult) {
+            if (dialogResult) {
+                const bill = {};
+                bill.Id = 0;
+                bill.Customer = customerId;
+                bill.Date = billDate.toISOString();
+                bill.Time = billTime;
+                bill.Paid = !debitCheckBox.option("value");
+                bill.VatPercent = vatPercent;
 
-    //     grid.option("dataSource", billDetails);
-    //     addDataPopup.hide();
-    //     updateTotal();
-    // }
+                const details = billDetails.filter(d => d.Item > 0);
 
-    // function calculateRowTotal(newData, value, currentRowData) {
-    //     // 1. Update the field that triggered the change (e.g., Quantity or UnitPrice)
-    //     this.defaultSetCellValue(newData, value);
+                $.ajax({
+                    url: '@Url.Action("SaveBill", "Sales")',
+                    method: "POST",
+                    data: { bill: bill, details: details },
+                    success: function (result) {
+                        DevExpress.ui.dialog.alert("Đã lưu dữ liệu.", "Thông báo").then(function (dialogResult) {
+                            location.href = goBackUrl;
+                        });
+                    },
+                    error: handleAjaxError
+                });
+            }
+        });
+    }
 
-    //     // 2. Derive dependent values
-    //     var quantity = newData.Quantity !== undefined ? newData.Quantity : currentRowData.Quantity;
-    //     var price = newData.Price !== undefined ? newData.Price : currentRowData.Price;
+    /** @@type { any } */
+    var produceData = {};
 
-    //     // 3. Set the calculated field
-    //     newData.Value = quantity * price;
+    function produce(itemId, itemName, quantity) {
+        console.log("Produce", itemId, itemName, quantity);
+        $.ajax({
+            url: '@Url.Action("GetMaterials", "Data")',
+            method: "POST",
+            data: { itemId: itemId },
+            success: function (result) {
+                let materials = result.map(m => ({ Id: m.Material, Name: m.Name, BaseQuantity: m.Quantity, EstimateQuantity: m.Quantity * quantity, Quantity: m.Quantity * quantity, Soh: m.Soh }));
+                console.log("GetMaterials", result, materials);
+                showProducePanel({ itemId: itemId, itemName: itemName, quantity: quantity, materials: materials });
+            },
+            error: handleAjaxError
+        });
+    }
 
-    //     setTimeout(function () { updateTotal(); }, 300);
-    // }
+    var produceMaterialList;
 
-    // function save() {
-    //     if (customerId == undefined) {
-    //         DevExpress.ui.dialog.alert(`Hãy chọn Khách hàng.`, "Cảnh báo");
-    //         return;
-    //     }
+    function showProducePanel(produceInfo) {
+        produceData = produceInfo;
+        const panelConfig = {
+            id: "produce-panel",
+            title: "Trộn ngay cho đơn hàng",
+            leftButtonText: "Hủy",
+            rightButtonText: "Lưu mẻ trộn",
+            onRightButtonClick: applyProduce
+        }
 
-    //     var details = [];
-    //     let rows = grid.getVisibleRows();
-    //     for (const row of rows) {
-    //         if (row.rowType == "data" && row.data.Quantity > 0) {
-    //             if (row.data.Price <= 0) {
-    //                 DevExpress.ui.dialog.alert(`Hãy nhập vào Giá cho sản phẩm '${row.data.ItemName}'.`, "Cảnh báo");
-    //                 return;
-    //             }
-    //             details.push(row.data);
-    //         }
-    //     }
-    //     // console.log(details);
+        const panel = showPanel(panelConfig);
+        const $panelBody = $(panel.find(".panel-body")[0]);
 
-    //     if (details.length == 0) {
-    //         DevExpress.ui.dialog.alert("Hãy nhập vào chi tiết bán hàng.", "Cảnh báo");
-    //         return;
-    //     }
+        const $productInfo = $(`<div class='round-section bg-section-gray'>`).appendTo($panelBody);
+        $(`<div class='label-color'>Thành phẩm</div>`).appendTo($productInfo);
+        $(`<div class='fw-600 fs-11'>${produceData.itemName}</div>`).appendTo($productInfo);
+        
+        $(`<div class='fw-600 mt-3 mb-2'>Kg thành phẩm cần trộn</div>`).appendTo($panelBody);
+        const quantityBox = appendNumberBox({
+            id: "produce-quantity", container: $panelBody, height: "30px", format: "#,##0.#", min: produceData.quantity, max: 9999,
+            onFocusIn: onNumberBoxFocusIn,
+            onValueChanged: function (e) {
+                console.log("produce-quantity onValueChanged", e);
+                produceData.quantity = e.value;
+                for (var material of produceData.materials) {
+                    material.EstimateQuantity = e.value * material.BaseQuantity;
+                    material.Quantity = material.EstimateQuantity;
+                }
+                produceMaterialList.reload();
+            }
+        });
 
-    //     DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn lưu thông tin?</i>", "Xác nhận").then(function(dialogResult) {
-    //         if (dialogResult) {
-    //             const bill = {};
-    //             bill.Id = 0;
-    //             bill.Customer = customerId;
-    //             bill.Date = $("#date-box").dxDateBox("instance").option("value").toISOString();
-    //             bill.Time = $("#time-box").dxDateBox("instance").option("text");
-    //             bill.Paid = !debitCheckBox.option("value");
-    //             bill.VatPercent = vatPercent;
+        $(`<div class='label-color mt-2 fs-09'>Không nhỏ hơn ${numberFormatter1.format(produceData.quantity)} kg đang thiếu. Được tăng để trộn dư.</div>`).appendTo($panelBody);
 
-    //             $.ajax({
-    //                 url: '@Url.Action("SaveBill", "Sales")',
-    //                 method: "POST",
-    //                 data: { bill: bill, details: details },
-    //                 success: function (result) {
-    //                     DevExpress.ui.dialog.alert("Đã lưu dữ liệu.", "Thông báo").then(function(dialogResult) {
-    //                         location.href = goBackUrl;
-    //                     });
-    //                 },
-    //                 error: handleAjaxError
-    //             });
-    //         }
-    //     });
-    // }
+        $(`<div class='fw-600 mt-3 mb-2'>Hạt rang theo công thức</div>`).appendTo($panelBody);
 
-    // function deleteData() {
-    //     DevExpress.ui.dialog.confirm("<i>Bạn có chắc chắn hủy đơn hàng?</i>", "Xác nhận").then(function(dialogResult) {
-    //         if (dialogResult) {
-    //             $.ajax({
-    //                 url: '@Url.Action("DeleteBill", "Sales")',
-    //                 method: "POST",
-    //                 data: { id: bill.Id },
-    //                 success: function (result) {
-    //                     DevExpress.ui.dialog.alert("Đã hủy đơn hàng.", "Thông báo").then(function(dialogResult) {
-    //                         location.href = goBackUrl;
-    //                     });
-    //                 },
-    //                 error: handleAjaxError
-    //             });
-    //         }
-    //     });
-    // }
+        const $listHeader = $(`<div class='round-list-header'>`).appendTo($panelBody);
+        $(`<div class='flex-fill'>Mã hạt</div>`).appendTo($listHeader);
+        $(`<div class='text-end' style='width: 100px'>Dự kiến</div>`).appendTo($listHeader);
+        $(`<div class='text-end' style='width: 100px'>Thực dùng</div>`).appendTo($listHeader);
+
+        const $materialList = $(`<div id="produce-material-list" class='round-list'>`).appendTo($panelBody);
+        let listConfigs = {
+            dataSource: new DevExpress.data.DataSource({
+                store: new DevExpress.data.ArrayStore({
+                    key: 'Id',
+                    data: produceData.materials,
+                })
+            }),
+            hoverStateEnabled: false,
+            itemTemplate: function (data) {
+                console.log("Materials itemTemplate", data);
+                const $listItem = $(`<div class='d-flex align-items-center' style=''>`);
+
+                $(`<div class='flex-fill fw-600 fs-11'>${data.Name}<div class='label-color fs-09'>Tồn ${numberFormatter1.format(data.Soh)} kg</div></div>`).appendTo($listItem);
+
+                $(`<div id='produce-list-item-estimate-${data.Id}' class='text-end label-color' style='width: 100px'>${numberFormatter1.format(data.EstimateQuantity)} kg</div>`).appendTo($listItem);
+
+                const $listQuantity = $(`<div class='d-flex align-items-center justify-content-end label-color' style='width: 100px'>`).appendTo($listItem);
+                const $quantityNumberBox = $(`<div>`).appendTo($listQuantity);
+                appendNumberBox({
+                    id: `produce-quantity-box-${data.Id}`, container: $quantityNumberBox, width: "60px", height: "30px",
+                    format: "#,##0.#", min: 0, max: 9999, value: data.Quantity,
+                    onFocusIn: onNumberBoxFocusIn,
+                    onValueChanged: function (e) {
+                        data.Quantity = e.value;
+                        console.log("produce-quantity-box onValueChanged", data);
+                    }
+                });
+
+                $(`<div class='label-color ms-2'>kg</div>`).appendTo($listQuantity);
+
+                return $listItem;
+            }
+        }
+        produceMaterialList = $materialList.dxList(listConfigs).dxList('instance');
+
+        quantityBox.option("value", produceData.quantity);
+
+        return panel;
+    }
+
+    function applyProduce() {
+        console.log("applyProduce", produceData);
+        for (const material of produceData.materials) {
+            if (material.Quantity > material.Soh) {
+                DevExpress.ui.dialog.alert(`Không đủ số lượng ${material.Name}`, "Cảnh báo");
+                return;
+            }
+        }
+
+        DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn lưu mẻ trộn?</i>`, "Xác nhận").then(function (dialogResult) {
+            if (dialogResult) {
+                produceData.date = billDate.toISOString();
+                produceData.time = billTime;
+                $.ajax({
+                    url: '@Url.Action("ProduceItem", "Data")',
+                    method: "POST",
+                    contentType: 'application/json; charset=utf-8', // Bắt buộc phải có dòng này
+                    data: JSON.stringify(produceData),              // Bắt buộc chuyển object thành chuỗi JSON
+                    success: function (result) {
+                        closePanel();
+                        const detail = billDetails.find(d => d.Item == produceData.itemId);
+                        loadSohForDetail(detail);
+                    },
+                    error: handleAjaxError
+                });
+            }
+        });
+    }
 </script>

@@ -1,6 +1,7 @@
 :root {
     --bs-body-color: black;
-    --bs-font-sans-serif: "Be Vietnam Pro", sans-serif, "Segoe UI", Roboto; /* Inter, Arial, "Segoe UI", "Helvetica Neue" */
+    --bs-font-sans-serif: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /*--bs-font-sans-serif: "Be Vietnam Pro", sans-serif, "Segoe UI", Roboto;*/ /* Inter, Arial, "Segoe UI", "Helvetica Neue" */
     /* --common-color-main: #9f224e;
     --common-color-main-dark: #801B3E;
     --common-color-main-light: #CD2B64; */
@@ -19,8 +20,14 @@
     --common-color-text-highlight: var(--blue);
     --bg-color-header: #DCEBFE;
     --bs-body-bg: var(--common-color-bg) !important;
+    --label-color: #4B5563;
+    --bg-section-gray: #F6F7FA;
     font-family: var(--bs-font-sans-serif);
     font-feature-settings: 'liga' 1, 'calt' 1; /* fix for Chrome */
+}
+
+body {
+    background-color: #666;
 }
 
 /*@supports (font-variation-settings: normal) {
@@ -50,12 +57,8 @@ html {
     padding: 0px;
     position: relative;
     font-size: 11px;
-    background-color: var(--common-color-bg);
+    background-color: #666;
     /* font-family: Roboto, "Segoe UI", sans-serif */ /* , Arial, "Segoe UI", "Helvetica Neue" */
-}
-
-body {
-    background-color: var(--common-color-bg);
 }
 
 .dx-widget, .dx-widget input {
@@ -202,28 +205,18 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 }
 
 #mobile-page {
+    display: flex;
+    flex-direction: column;
     position: fixed;
     top: 0;
     left: 50%;
     bottom: 0;
     transform: translate(-50%, 0);
     width: 440px;
-    border-left: solid 1px #ddd;
-    border-right: solid 1px #ddd;
-}
-
-.mobile-content {
-    margin-left: auto;
-    margin-right: auto;
-    width: 440px;
+    background-color: white;
 }
 
 @media (max-width: 440px) {
-    .mobile-content {
-        margin-left: 0;
-        margin-right: 0;
-        width: auto;
-    }
     #mobile-page {
         left: 0;
         right: 0;
@@ -235,9 +228,6 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 }
 
 #page-header {
-    position: absolute;
-    left: 0;
-    right: 0;
     background-color: white;
 }
 
@@ -262,10 +252,15 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 }
 
 #main-content {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 90px;
+    flex: 1; /* Expands to take up all remaining space in the center */
+    overflow-y: hidden; /* Optional: adds a scrollbar if content gets taller than the space */
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px;
+}
+
+#main-content > .dx-list {
+    flex: 1 1 auto !important;
 }
 
 #main-grid {
@@ -273,17 +268,13 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     margin-right: auto;
     margin-top: 6px;
     height: 80%;
+    width: 100%;
 }
 
 #page-footer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
     background: white;
     border-top: solid 1px #ddd;
     color: var(--gray);
-    z-index: 999;
 }
 #footer-menu {
     display: flex;
@@ -308,13 +299,14 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     color: var(--common-color-main);
 }
 
-.panel {
-    display: block;
-    background-color: white;
-    border-top-left-radius: 20px;
-    border-top-right-radius: 20px;
-    padding-top: 10px;
-    padding-bottom: 16px;
+.overlay-full, .panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1499;
 }
 
 .panel-bar {
@@ -356,6 +348,18 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     }
 }
 
+@keyframes fadeSlideUpCenter {
+    0% {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(-50%);
+    }
+}
+
 .panel-content {
     position: fixed;
     left: 0;
@@ -363,15 +367,27 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     bottom: 0;
     padding-top: 12px;
     background-color: white;
-    border-top-left-radius: 24px;
-    border-top-right-radius: 24px;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
     animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; /* cubic-bezier(0.16, 1, 0.3, 1) tạo độ êm ái kiểu Apple */
+}
+
+.panel-center .panel-content {
+    left: 16px;
+    right: 16px;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    animation: fadeSlideUpCenter 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .panel-footer {
     display: flex;
     gap: 12px;
     padding: 20px 16px 12px;
+}
+
+.panel-center .panel-footer {
+    padding-bottom: 32px;
 }
 
 .panel-footer div {
@@ -693,16 +709,6 @@ i.bi.bi-trash {
     font-size: 1rem;
 }
 
-.overlay-full, .panel {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 1499;
-}
-
 .full-fixed {
     position: fixed;
     top: 0;
@@ -823,6 +829,14 @@ i.bi.bi-trash {
     padding: 10px 16px;
 }
 
+#main-list .dx-list-item {
+    color: #333;
+}
+
+.no-separator .dx-list-item {
+    border-top: none;
+}
+
 .link-icon {
     padding: 8px;
     font-size: 1.2rem;
@@ -843,12 +857,25 @@ i.bi.bi-trash {
     cursor: pointer;
 }
 
+.label-color {
+    color: var(--label-color);
+}
+
 .round-section {
-    color: #4B5563;
+    font-weight: 400;
     background-color: white;
     border-radius: 8px;
-    padding: 16px;
+    padding: 12px 16px;
     border: solid 1px #ddd;
+}
+
+.bg-section-gray {
+    background-color: var(--bg-section-gray);
+}
+
+.round-section-title {
+    color: #4B5563;
+    font-weight: 600;
 }
 
 .round-section .data-field {
@@ -869,4 +896,105 @@ i.bi.bi-trash {
 }
 .no-border-box .dx-placeholder::before {
     padding: 4px 0;
+}
+
+.list-item-add {
+    border-radius: 8px;
+    padding: 8px 12px;
+    border: 1.5px dashed #CBD5E1; /* Viền nét đứt màu xám nhạt */
+    color: #2B5DAF; /* Màu chữ xanh dương đậm */
+    font-weight: 600;
+    text-align: center;
+}
+
+.default-color {
+    color: #333;
+}
+
+.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item .dx-button .dx-icon,
+.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item.dx-state-focused .dx-button .dx-icon {
+    color: inherit;
+}
+
+.dx-button-mode-contained.dx-button-default.dx-state-disabled {
+    background-color: #DDE1EA;
+    color: #6F7481;
+    opacity: 1;
+}
+
+/* Reset opacity on the button wrapper and its inner content */
+.dx-button-mode-contained.dx-button-default.dx-state-disabled,
+.dx-button-mode-contained.dx-button-default.dx-state-disabled .dx-button-content {
+    opacity: 1;
+}
+
+/* Optional: Keep the default cursor instead of 'not-allowed' or 'default' */
+.dx-button-mode-contained.dx-button-default.dx-state-disabled {
+    cursor: default;
+}
+
+.dx-state-disabled .dx-button .dx-button-text, .dx-state-disabled.dx-button .dx-button-text {
+    opacity: 1;
+}
+
+.dx-button {
+    border-radius: 6px;
+}
+
+.round-list-header {
+    display: flex;
+    color: var(--label-color);
+    background-color: var(--bg-section-gray);
+    padding: 6px 16px;
+    font-weight: 600;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border: solid 1px #ddd;
+}
+
+.round-list {
+    border-left: solid 1px #ddd;
+    border-right: solid 1px #ddd;
+    border-bottom: solid 1px #ddd;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+/* 1. Cho nút Delete cao full chiều cao của dòng đơn hàng */
+.dx-list-switchable-delete-button-container {
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.dx-list-switchable-delete-button {
+    height: 100%;
+    border-radius: 0; /* Vuông vức theo chiều cao dòng */
+    padding: 0 16px;
+}
+
+.dx-list-switchable-delete-button .dx-button-content::after {
+    content: "\e18d";
+    font-family: 'lucide' !important;
+    font-size: 18px;
+    font-weight: 400;
+}
+
+.dx-list-switchable-delete-button .dx-button-text {
+    display: none !important;
+}
+
+/* 2. Khi dòng đang ở trạng thái mở nút Delete -> đẩy nội dung sang trái 80px */
+.dx-list-item {
+    overflow: hidden;
+}
+
+.dx-list-item-content {
+    transition: transform 0.1s ease;
+}
+
+/* DevExtreme 22.1 sử dụng class này khi slideButton đang mở */
+.dx-list-item.dx-list-switchable-delete-ready .dx-list-item-content,
+.dx-list-item[style*="translate"] .dx-list-item-content {
+    transform: translateX(-100px);
 }
