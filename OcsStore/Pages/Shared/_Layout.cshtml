@@ -254,6 +254,10 @@
             </div>
         </div>
         
+        <main id="main-content">
+            @RenderBody()
+        </main>
+        
         @if (hasToken)
         {
             int menuIndex = 0;
@@ -302,9 +306,6 @@
                 </div>
             }
         }
-        <main id="main-content">
-            @RenderBody()
-        </main>
     </div>
 </body>
 </html>

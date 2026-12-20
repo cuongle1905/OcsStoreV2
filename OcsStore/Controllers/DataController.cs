@@ -164,6 +164,70 @@ namespace OcsStore.Controllers
             return Ok();
         }
 
+
+        [HttpPost]
+        public IActionResult GetSaleItemView(int itemId)
+        {
+            var item = _context.SaleItemViews.FirstOrDefault(i => i.Item == itemId);
+            return Ok(item);
+        }
+
+        [HttpPost]
+        public IActionResult GetMaterials(int itemId)
+        {
+            var data = _context.ItemMaterialViews.AsNoTracking().Where(i => i.Item == itemId);
+            return Ok(data);
+        }
+
+        [HttpPost]
+        public IActionResult ProduceItem([FromBody]ProduceData produceData)
+        {
+            _context.Database.BeginTransaction();
+
+            Processing processing = new Processing
+            {
+                Id = DB.GetNewId(_context, "processing"),
+                Item = produceData.ItemId,
+                Quantity = produceData.Quantity,
+                Date = Common.GetLocalDateWithoutTime(produceData.Date), // Remove hour, minute...
+                Time = produceData.Time,
+                Store = 1,
+                Unit = 1,
+                User = Session.UserId(Request),
+                DateCreated = DateTime.Today,
+                TimeCreated = DateTime.Now.ToString("HH:mm")
+            };
+            _context.Processings.Add(processing);
+            _context.SaveChanges();
+
+            int inputId = DB.GetNewId(_context, "processing_input");
+            var tranId = DB.GetNewId(_context, "store_transaction");
+
+            ProcessingInput processingInput = new ProcessingInput();
+            try
+            {
+                foreach (var material in produceData.Materials)
+                {
+                    ++inputId;
+                    processingInput = new ProcessingInput { Id = inputId, Processing = processing.Id, Item = material.Id, Unit = 1, Quantity = material.Quantity };
+                    _context.ProcessingInputs.Add(processingInput);
+
+                    _context.SaveChanges();
+                    DBProcessing.UpdateStoreTransactionForProcessingInput(_context, tranId++, processing, processingInput);
+                }
+
+                DBProcessing.UpdateStoreTransactionForProcessingOutput(_context, tranId, processing); // Call at the end to calculate correct price
+            }
+            catch (Exception ex)
+            {
+                _context.Database.RollbackTransaction();
+                return BadRequest(ex.Message);
+            }
+
+            _context.Database.CommitTransaction();
+            return Ok(processing.Id);
+        }
+
         [HttpPost]
         public IActionResult GetDataView([FromBody]DataViewPayload payload)
         {
