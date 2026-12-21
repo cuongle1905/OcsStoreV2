@@ -30,6 +30,10 @@ public partial class MyDbContext : DbContext
 
     public virtual DbSet<CustomerDebtView> CustomerDebtViews { get; set; }
 
+    public virtual DbSet<CustomerLastBillDetailView> CustomerLastBillDetailViews { get; set; }
+
+    public virtual DbSet<CustomerLastBillView> CustomerLastBillViews { get; set; }
+
     public virtual DbSet<CustomerManagementView> CustomerManagementViews { get; set; }
 
     public virtual DbSet<CustomerTransaction> CustomerTransactions { get; set; }
@@ -336,12 +340,22 @@ public partial class MyDbContext : DbContext
                 .HasPrecision(10, 2)
                 .HasColumnName("ave");
             entity.Property(e => e.Bill).HasColumnName("bill");
-            entity.Property(e => e.BuExchange)
-                .HasDefaultValueSql("'1'")
-                .HasColumnName("bu_exchange");
+            entity.Property(e => e.BillGross)
+                .HasPrecision(14, 2)
+                .HasColumnName("bill_gross");
+            entity.Property(e => e.BillNet)
+                .HasPrecision(21, 6)
+                .HasColumnName("bill_net");
+            entity.Property(e => e.BillVat)
+                .HasPrecision(22, 6)
+                .HasColumnName("bill_vat");
             entity.Property(e => e.Customer)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("customer");
+            entity.Property(e => e.CustomerName)
+                .IsRequired()
+                .HasMaxLength(100)
+                .HasColumnName("customer_name");
             entity.Property(e => e.Date)
                 .HasColumnType("datetime")
                 .HasColumnName("date");
@@ -364,25 +378,20 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Ordinal)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("ordinal");
+            entity.Property(e => e.Paid)
+                .IsRequired()
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("paid");
             entity.Property(e => e.Price)
                 .HasPrecision(10, 2)
                 .HasColumnName("price");
             entity.Property(e => e.Quantity)
                 .HasPrecision(10, 2)
                 .HasColumnName("quantity");
-            entity.Property(e => e.QuantityPerBu).HasColumnName("quantity_per_bu");
             entity.Property(e => e.Soh)
                 .HasPrecision(10, 2)
                 .HasDefaultValueSql("'0.00'")
                 .HasColumnName("soh");
-            entity.Property(e => e.StockUnit)
-                .HasDefaultValueSql("'1'")
-                .HasColumnName("stock_unit");
-            entity.Property(e => e.StockUnitName)
-                .HasMaxLength(50)
-                .HasColumnName("stock_unit_name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
             entity.Property(e => e.Store)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("store");
@@ -394,15 +403,12 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Unit)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("unit");
-            entity.Property(e => e.UnitName)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasColumnName("unit_name")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
             entity.Property(e => e.Value)
                 .HasPrecision(21, 4)
                 .HasColumnName("value");
+            entity.Property(e => e.VatPercent)
+                .HasPrecision(4)
+                .HasColumnName("vat_percent");
         });
 
         modelBuilder.Entity<BillSummaryView>(entity =>
@@ -410,11 +416,6 @@ public partial class MyDbContext : DbContext
             entity
                 .HasNoKey()
                 .ToView("bill_summary_view");
-
-            entity.Property(e => e.Bill).HasColumnName("bill");
-            entity.Property(e => e.Count).HasColumnName("count");
-            entity.Property(e => e.MinId).HasColumnName("min_id");
-            entity.Property(e => e.TotalQtyPerBu).HasColumnName("total_qty_per_bu");
         });
 
         modelBuilder.Entity<BillView>(entity =>
@@ -426,23 +427,10 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Customer)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("customer");
-            entity.Property(e => e.CustomerAddress)
-                .HasMaxLength(200)
-                .HasColumnName("customer_address")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
-            entity.Property(e => e.CustomerEmail)
-                .HasMaxLength(50)
-                .HasColumnName("customer_email")
-                .UseCollation("utf8mb3_general_ci")
-                .HasCharSet("utf8mb3");
             entity.Property(e => e.CustomerName)
                 .IsRequired()
                 .HasMaxLength(100)
                 .HasColumnName("customer_name");
-            entity.Property(e => e.CustomerPhone)
-                .HasMaxLength(15)
-                .HasColumnName("customer_phone");
             entity.Property(e => e.Date)
                 .HasColumnType("datetime")
                 .HasColumnName("date");
@@ -456,12 +444,13 @@ public partial class MyDbContext : DbContext
                 .HasColumnType("datetime")
                 .HasColumnName("date_paid");
             entity.Property(e => e.Deleted).HasColumnName("deleted");
-            entity.Property(e => e.Desc)
-                .IsRequired()
-                .HasMaxLength(228)
-                .HasDefaultValueSql("''")
-                .HasColumnName("desc");
+            entity.Property(e => e.Gross)
+                .HasPrecision(14, 2)
+                .HasColumnName("gross");
             entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Net)
+                .HasPrecision(21, 6)
+                .HasColumnName("net");
             entity.Property(e => e.Note)
                 .HasMaxLength(200)
                 .HasColumnName("note")
@@ -492,15 +481,14 @@ public partial class MyDbContext : DbContext
                 .HasMaxLength(5)
                 .IsFixedLength()
                 .HasColumnName("time_paid");
-            entity.Property(e => e.TotalQtyPerBu).HasColumnName("total_qty_per_bu");
-            entity.Property(e => e.TotalValue)
-                .HasPrecision(14, 2)
-                .HasColumnName("total_value");
             entity.Property(e => e.UserCreated).HasColumnName("user_created");
             entity.Property(e => e.UserModified)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("user_modified");
             entity.Property(e => e.UserPaid).HasColumnName("user_paid");
+            entity.Property(e => e.Vat)
+                .HasPrecision(22, 6)
+                .HasColumnName("vat");
             entity.Property(e => e.VatPercent)
                 .HasPrecision(4)
                 .HasColumnName("vat_percent");
@@ -595,6 +583,66 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Debt)
                 .HasPrecision(36, 2)
                 .HasColumnName("debt");
+        });
+
+        modelBuilder.Entity<CustomerLastBillDetailView>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("customer_last_bill_detail_view");
+
+            entity.Property(e => e.BillDetailId).HasColumnName("bill_detail_id");
+            entity.Property(e => e.BillId).HasColumnName("bill_id");
+            entity.Property(e => e.Customer)
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("customer");
+            entity.Property(e => e.Date)
+                .HasColumnType("datetime")
+                .HasColumnName("date");
+            entity.Property(e => e.Item).HasColumnName("item");
+            entity.Property(e => e.Price)
+                .HasPrecision(10, 2)
+                .HasColumnName("price");
+            entity.Property(e => e.Quantity)
+                .HasPrecision(10, 2)
+                .HasColumnName("quantity");
+            entity.Property(e => e.Time)
+                .IsRequired()
+                .HasMaxLength(5)
+                .IsFixedLength()
+                .HasColumnName("time");
+            entity.Property(e => e.TotalValue)
+                .HasPrecision(14, 2)
+                .HasColumnName("total_value");
+            entity.Property(e => e.VatPercent)
+                .HasPrecision(4)
+                .HasColumnName("vat_percent");
+        });
+
+        modelBuilder.Entity<CustomerLastBillView>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("customer_last_bill_view");
+
+            entity.Property(e => e.BillId).HasColumnName("bill_id");
+            entity.Property(e => e.Customer)
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("customer");
+            entity.Property(e => e.Date)
+                .HasColumnType("datetime")
+                .HasColumnName("date");
+            entity.Property(e => e.Time)
+                .IsRequired()
+                .HasMaxLength(5)
+                .IsFixedLength()
+                .HasColumnName("time");
+            entity.Property(e => e.TotalValue)
+                .HasPrecision(14, 2)
+                .HasColumnName("total_value");
+            entity.Property(e => e.VatPercent)
+                .HasPrecision(4)
+                .HasColumnName("vat_percent");
         });
 
         modelBuilder.Entity<CustomerManagementView>(entity =>

@@ -292,5 +292,12 @@ namespace OcsStore.Controllers
             }
             return months;
         }
+
+        [HttpPost]
+        public IActionResult GetCustomerLastBillDetails(int customerId)
+        {
+            var data = _context.CustomerLastBillDetailViews.Where(i => i.Customer == customerId).ToList();
+            return Ok(data);
+        }
     }
 }

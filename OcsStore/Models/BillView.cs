@@ -15,19 +15,17 @@ public partial class BillView
 
     public short Customer { get; set; }
 
-    public string CustomerName { get; set; }
-
-    public string CustomerAddress { get; set; }
-
-    public string CustomerPhone { get; set; }
-
-    public string CustomerEmail { get; set; }
-
     public string Note { get; set; }
 
     public decimal VatPercent { get; set; }
 
-    public decimal TotalValue { get; set; }
+    public decimal? Net { get; set; }
+
+    public decimal? Vat { get; set; }
+
+    public decimal Gross { get; set; }
+
+    public bool? Paid { get; set; }
 
     public DateTime? DatePaid { get; set; }
 
@@ -47,11 +45,7 @@ public partial class BillView
 
     public short? UserModified { get; set; }
 
-    public bool? Paid { get; set; }
-
     public bool Deleted { get; set; }
 
-    public double? TotalQtyPerBu { get; set; }
-
-    public string Desc { get; set; }
+    public string CustomerName { get; set; }
 }

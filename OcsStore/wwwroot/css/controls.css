@@ -260,10 +260,14 @@
     padding: 4px 0;
 }
 
-.dx-checkbox-icon {
+.dx-checkbox .dx-checkbox-icon {
     width: 18px;
     height: 18px;
     border-radius: 4px;
+}
+
+.dx-checkbox.dx-state-active .dx-checkbox-icon {
+    background-color: inherit;
 }
 
 .dx-checkbox-text {

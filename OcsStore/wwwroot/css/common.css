@@ -1,6 +1,7 @@
 :root {
     --bs-body-color: black;
     --bs-font-sans-serif: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --default-font-size: 12px;
     /*--bs-font-sans-serif: "Be Vietnam Pro", sans-serif, "Segoe UI", Roboto;*/ /* Inter, Arial, "Segoe UI", "Helvetica Neue" */
     /* --common-color-main: #9f224e;
     --common-color-main-dark: #801B3E;
@@ -9,7 +10,7 @@
     --red-bg: #FFEEEE;
     --green: #20AE64;
     --dark-blue: #3562E3; /* #010125 */
-    --blue: #114CC9; /* #005EE2 */
+    --blue: #1e40af /*#114CC9*/; /* #005EE2 */
     --brown: #C56722;
     --gray: #666;
     --common-color-main-dark: #004bb5; /* #010125 */
@@ -147,6 +148,10 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 
 .fw-400 {
     font-weight: 400;
+}
+
+.fw-500 {
+    font-weight: 500;
 }
 
 .fw-600 {
@@ -334,7 +339,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 
 .panel-header i.panel-close {
     font-size: 24px;
-    padding: 8px;
+    padding: 4px;
 }
 
 @keyframes fadeSlideUp {
@@ -351,12 +356,12 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 @keyframes fadeSlideUpCenter {
     0% {
         opacity: 0;
-        transform: translateY(24px);
+        transform: translateY(0);
     }
 
     100% {
         opacity: 1;
-        transform: translateY(-50%);
+        transform: translateY(-80%);
     }
 }
 
@@ -375,9 +380,15 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 .panel-center .panel-content {
     left: 16px;
     right: 16px;
+    padding-top: 8px;
     border-bottom-left-radius: 16px;
     border-bottom-right-radius: 16px;
     animation: fadeSlideUpCenter 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.panel-center.no-animation .panel-content {
+    animation: none;
+    transform: translateY(-80%);
 }
 
 .panel-footer {
@@ -387,6 +398,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 }
 
 .panel-center .panel-footer {
+    padding-top: 12px;
     padding-bottom: 32px;
 }
 
@@ -813,7 +825,7 @@ i.bi.bi-trash {
 }
 
 .summary-item-title {
-    color: #666;
+    color: var(--label-color);
 }
 
 .summary-item-value {
@@ -997,4 +1009,33 @@ i.bi.bi-trash {
 .dx-list-item.dx-list-switchable-delete-ready .dx-list-item-content,
 .dx-list-item[style*="translate"] .dx-list-item-content {
     transform: translateX(-100px);
+}
+
+.round-tag {
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+    background-color: #eff6ff;
+    border: 1px solid #dbeafe;
+}
+
+.round-tag-item {
+    padding: 1px 8px;
+}
+
+.round-tag-item:first-child {
+    padding-left: 6px;
+}
+
+.round-tag-item:last-child {
+    padding-right: 6px;
+}
+
+.round-tag-item:not(:first-child) {
+    border-left: 1.5px solid #cbd5e1;
+    line-height: 0.8; /* Giúp chiều cao gạch dọc gọn, không bị dài quá */
+}
+
+.main-color {
+    color: var(--common-color-main);
 }

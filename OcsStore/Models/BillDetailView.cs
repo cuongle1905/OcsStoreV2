@@ -17,6 +17,18 @@ public partial class BillDetailView
 
     public short Customer { get; set; }
 
+    public string CustomerName { get; set; }
+
+    public decimal VatPercent { get; set; }
+
+    public decimal? BillNet { get; set; }
+
+    public decimal? BillVat { get; set; }
+
+    public decimal BillGross { get; set; }
+
+    public bool? Paid { get; set; }
+
     public int Item { get; set; }
 
     public short Unit { get; set; }
@@ -35,17 +47,7 @@ public partial class BillDetailView
 
     public string ItemName { get; set; }
 
-    public string UnitName { get; set; }
-
-    public double BuExchange { get; set; }
-
     public decimal? Soh { get; set; }
 
     public decimal? Ave { get; set; }
-
-    public short? StockUnit { get; set; }
-
-    public string StockUnitName { get; set; }
-
-    public double QuantityPerBu { get; set; }
 }

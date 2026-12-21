@@ -259,8 +259,44 @@ namespace OcsStore.Controllers
             if (!getAllPaymentStatuses)
                 isPaid = paymentStatusNumbers[0] == 1;
 
-            var data = _context.BillViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerIdNumbers.Length == 0 || customerIdNumbers.Contains(i.Customer)) && (getAllPaymentStatuses || i.Paid == isPaid));
-            var result = DataSourceLoader.Load(data, payload.LoadOptions);
+            var billDetailViews = _context.BillDetailViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerIdNumbers.Length == 0 || customerIdNumbers.Contains(i.Customer)) && (getAllPaymentStatuses || i.Paid == isPaid)).ToArray();
+
+            List<DetailedBill> detailedBills = new List<DetailedBill>();
+            DetailedBill detailedBill = new DetailedBill { Id = 0 };
+            foreach (var d in billDetailViews)
+            {
+                if (d.Bill != detailedBill.Id)
+                {
+                    if (detailedBill.Id > 0)
+                    {
+                        detailedBill.TotalQuantity = detailedBill.Details.Sum(i => i.Quantity);
+                    }
+
+                    detailedBill = new DetailedBill
+                    {
+                        Id = d.Bill,
+                        Customer = d.Customer,
+                        CustomerName = d.CustomerName,
+                        Date = d.Date,
+                        Time = d.Time,
+                        VatPercent = d.VatPercent,
+                        Net = d.BillNet ?? 0,
+                        Vat = d.BillVat ?? 0,
+                        Gross = d.BillGross,
+                        Paid = d.Paid ?? false,
+                        Details = new List<BillDetailView>()
+                    };
+
+                    detailedBills.Add(detailedBill);
+                }
+                detailedBill.Details.Add(d);
+            }
+            if (detailedBill.Id > 0)
+            {
+                detailedBill.TotalQuantity = detailedBill.Details.Sum(i => i.Quantity);
+            }
+
+            var result = DataSourceLoader.Load(detailedBills, payload.LoadOptions);
             return Ok(result);
         }
 

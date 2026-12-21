@@ -1515,6 +1515,9 @@ function showPanel(e) {
     }
 
     panel = $(`<div id="${e.id}" class="panel"></div>`).appendTo($("#mobile-page"));
+    if (e.noAnimation ?? false)
+        panel.addClass("no-animation");
+
     const isCenter = (e.position == "center");
     if (isCenter) {
         panel.addClass("panel-center");
@@ -1570,7 +1573,7 @@ function showInputPanel(e) {
         if (field.type == "select") {
             console.log("field type select", field.values);
             field.control = appendSelectField({
-                id: controlId, container: container, title: field.title, dataSource: field.values,
+                id: controlId, container: container, title: field.title, dataSource: field.values, value: field.value,
                 onValueChanged: function (ee) {
                     console.log("field onValueChanged", field);
                     const selectedItem = ee.component.option("selectedItem");
@@ -2001,7 +2004,7 @@ function appendCreateButtonAtPageTitle(e) {
 }
 
 function setupDataView(e) {
-    $("html").css("font-size", "12.4px");
+    $("html").css("font-size", "var(--default-font-size)");
     $("html, body").css({ "height": "100%", "overflow": "hidden" });
     $("#main-content").css("padding", "0");
 

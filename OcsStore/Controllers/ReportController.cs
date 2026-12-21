@@ -34,8 +34,8 @@ namespace OcsStore.Controllers
             result.SalesTotal = _context.Bills.Where(i => i.Date.Month == month && i.Date.Year == year && i.Deleted == false).Sum(j => j.TotalValue);
             result.PrevSalesTotal = _context.Bills.Where(i => i.Date.Month == prevMonth && i.Date.Year == prevYear && i.Deleted == false).Sum(j => j.TotalValue);
 
-            result.SalesQuantity = (decimal)_context.BillDetailViews.Where(i => i.Date.Month == month && i.Date.Year == year).Sum(j => j.QuantityPerBu);
-            result.PrevSalesQuantity = (decimal)_context.BillDetailViews.Where(i => i.Date.Month == prevMonth && i.Date.Year == prevYear).Sum(j => j.QuantityPerBu);
+            result.SalesQuantity = (decimal)_context.BillDetailViews.Where(i => i.Date.Month == month && i.Date.Year == year).Sum(j => j.Quantity);
+            result.PrevSalesQuantity = (decimal)_context.BillDetailViews.Where(i => i.Date.Month == prevMonth && i.Date.Year == prevYear).Sum(j => j.Quantity);
 
             result.CostPercentage = GetCostPercentage(month, year);
             result.PrevCostPercentage = GetCostPercentage(prevMonth, prevYear);
@@ -62,7 +62,7 @@ namespace OcsStore.Controllers
         private decimal GetCostPercentage(int month, int year)
         {
             DateTime date = new DateTime(year, month, 1).AddMonths(1);
-            var itemDetails = _context.BillDetailViews.Where(i => i.Date.Month == month && i.Date.Year == year).GroupBy(e => new { e.Item }).Select(g => new { g.Key.Item, Quantity = g.Sum(e => e.QuantityPerBu), Value = g.Sum( e => e.Value ) }).ToArray();
+            var itemDetails = _context.BillDetailViews.Where(i => i.Date.Month == month && i.Date.Year == year).GroupBy(e => new { e.Item }).Select(g => new { g.Key.Item, Quantity = g.Sum(e => e.Quantity), Value = g.Sum( e => e.Value ) }).ToArray();
 
             var totalValue = itemDetails.Sum(i => i.Value);
 
