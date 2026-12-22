@@ -9,7 +9,6 @@
 
     bool isNewBill = Model.Bill.Id == 0;
 }
-
 <style>
     :root {
         --bs-font-sans-serif: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -248,10 +247,8 @@
         });
 
         if (restoreItemPriceFromLastBill) {
-            setTimeout(() => {
-                const numberBox = inputFields[1].control;
-                numberBox.focus();
-            }, 10);
+            const numberBox = inputFields[1].control;
+            numberBox.focus();
         }
     }
 
@@ -311,6 +308,7 @@
         checkInput();
 
         $.ajax({
+            // async: false, // To show keyboard on iOS Safari
             url: '@Url.Action("GetCustomerLastBillDetails", "Sales")',
             method: "POST",
             data: { customerId: customerId },

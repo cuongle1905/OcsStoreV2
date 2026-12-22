@@ -108,6 +108,12 @@
     color: var(--common-color-main);
 }
 
+.dx-button-mode-text.dx-button-default.dx-state-focused, .dx-button-mode-text.dx-button-default.dx-state-focused .dx-icon,
+.dx-button-mode-text.dx-button-default.dx-state-hover, .dx-button-mode-text.dx-button-default.dx-state-hover .dx-icon{
+    background-color: inherit;
+    color: var(--color-main-light);
+}
+
 .dx-datagrid-content .dx-datagrid-table .dx-row .dx-command-expand {
     min-width: 0;
     width: 0;

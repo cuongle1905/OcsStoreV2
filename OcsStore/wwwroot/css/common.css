@@ -11,18 +11,24 @@
     --green: #20AE64;
     --dark-blue: #3562E3; /* #010125 */
     --blue: #1e40af /*#114CC9*/; /* #005EE2 */
+    --light-blue: #3562E3;
     --brown: #C56722;
     --gray: #666;
     --common-color-main-dark: #004bb5; /* #010125 */
     --common-color-main-darker: #004bb5;
     --common-color-main: var(--blue); /* #0000BB */
     --common-color-main-light: #007EE2;
+    --color-main-light: #007EE2;
     --common-color-bg: white; /*#f2f4f6;*/
-    --common-color-text-highlight: var(--blue);
+    --color-main: var(--blue);
     --bg-color-header: #DCEBFE;
     --bs-body-bg: var(--common-color-bg) !important;
     --label-color: #4B5563;
     --bg-section-gray: #F6F7FA;
+    --bg-top-bar: #E9EFFB;
+    --bg-light-blue: #eff6ff;
+    --border-color-light-blue: #dbeafe;
+    --bg-light-gray: #F7F8FA;
     font-family: var(--bs-font-sans-serif);
     font-feature-settings: 'liga' 1, 'calt' 1; /* fix for Chrome */
 }
@@ -46,7 +52,7 @@ body {
     /*--common-color-main-darker: #230050*/ /*#004733*//*;
     --common-color-main-darker2: #230050*/ /*#004733*//*;
     --common-color-border-highlight: #1e2dbe;
-    --common-color-text-highlight: #1e2dbe;
+    --color-main: #1e2dbe;
     --common-color-line-highlight: #1e2dbe;
     --common-color-secondary: #0cabba;
 }*/
@@ -142,6 +148,10 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     background-color: #CCFFE5;
 }
 
+.bg-light-gray {
+    background-color: var(--bg-light-gray);
+}
+
 .font-weight-600 {
     font-weight: 600;
 }
@@ -209,7 +219,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     border-bottom: 1px solid #e4e3e5;
 }
 
-#mobile-page {
+#mobile-page, .panel {
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -222,13 +232,11 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 }
 
 @media (max-width: 440px) {
-    #mobile-page {
+    #mobile-page, .panel {
         left: 0;
         right: 0;
         width: auto;
         transform: none;
-        border-left: none;
-        border-right: none;
     }
 }
 
@@ -241,7 +249,7 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     border-bottom: solid #eee 1px;
     font-size: 1.2rem;
     color: var(--blue);
-    background-color: #E9EFFB;
+    background-color: var(--bg-top-bar);
 }
 
 #top-bar img {
@@ -304,14 +312,56 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
     color: var(--common-color-main);
 }
 
-.overlay-full, .panel {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
+.panel {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: 1499;
+    z-index: 1409;
+    overflow: visible;
+    transition: all;
+}
+
+.panel.panel-center {
+    justify-content: center;
+}
+
+@keyframes fadeSlideUp {
+    0% {
+        opacity: 0;
+        transform: translateY(200px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.panel-content {
+    padding-top: 12px;
+    background-color: white;
+    border: 1px solid #ddd;
+    -webkit-box-shadow: 0 6px 12px rgba(0, 0, 0, .175);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, .175);
+
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    /*animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;*/ /* cubic-bezier(0.16, 1, 0.3, 1) tạo độ êm ái kiểu Apple */
+}
+
+.panel-center .panel-content {
+    margin-left: 16px;
+    margin-right: 16px;
+    padding-top: 8px;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    /*animation: fadeSlideUpCenter 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;*/
+}
+
+.panel-center.no-animation .panel-content {
+    animation: none;
 }
 
 .panel-bar {
@@ -340,55 +390,6 @@ h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, .h1 {
 .panel-header i.panel-close {
     font-size: 24px;
     padding: 4px;
-}
-
-@keyframes fadeSlideUp {
-    0% {
-        opacity: 0;
-        transform: translateY(24px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes fadeSlideUpCenter {
-    0% {
-        opacity: 0;
-        transform: translateY(0);
-    }
-
-    100% {
-        opacity: 1;
-        transform: translateY(-80%);
-    }
-}
-
-.panel-content {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding-top: 12px;
-    background-color: white;
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
-    animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; /* cubic-bezier(0.16, 1, 0.3, 1) tạo độ êm ái kiểu Apple */
-}
-
-.panel-center .panel-content {
-    left: 16px;
-    right: 16px;
-    padding-top: 8px;
-    border-bottom-left-radius: 16px;
-    border-bottom-right-radius: 16px;
-    animation: fadeSlideUpCenter 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.panel-center.no-animation .panel-content {
-    animation: none;
-    transform: translateY(-80%);
 }
 
 .panel-footer {
@@ -1011,12 +1012,24 @@ i.bi.bi-trash {
     transform: translateX(-100px);
 }
 
+.bg-light-blue {
+    background-color: var(--bg-light-blue);
+}
+
 .round-tag {
     display: flex;
     align-items: center;
     border-radius: 6px;
-    background-color: #eff6ff;
+}
+
+.bg-border-light-blue {
+    background-color: var(--bg-light-blue);
     border: 1px solid #dbeafe;
+}
+
+.bg-border-light-gray {
+    background-color: var(--bg-light-gray);
+    border: 1px solid #ddd;
 }
 
 .round-tag-item {
@@ -1038,4 +1051,31 @@ i.bi.bi-trash {
 
 .main-color {
     color: var(--common-color-main);
+}
+
+.grid-2x2 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.grid-2x2 > div {
+    flex: 1 1 calc(50% - 6px); /* half of 16px gap on each side */
+    min-width: 0; /* prevents overflow on long text/inputs */
+    box-sizing: border-box;
+}
+
+/* Đảo vị trí icon sang bên phải */
+.dx-button.icon-right .dx-button-content {
+    flex-direction: row-reverse;
+}
+
+/* Chỉnh lại khoảng cách giữa chữ và icon (mặc định DevExtreme set margin-right cho icon) */
+.dx-button.icon-right .dx-icon {
+    margin-right: 0 !important;
+    margin-left: 8px;
+}
+
+.dx-button.icon-no-padding i[class^="icon-"], .dx-button i[class*=" icon-"] {
+    padding-right: 0;
 }

@@ -70,6 +70,12 @@ function isNotEmpty(e) {
     return e != undefined && e != null && e.length > 0;
 }
 
+$.fn.createButton = function (e) {
+    const $button = this.dxButton(e);
+    adjustButtonIconIfNeeded(e, this);
+    return $button;
+};
+
 var True = true;
 var False = false;
 var isLightPageHeader = false;
@@ -500,8 +506,8 @@ function updateInputDateTime(updateDateTimeUrl) {
 
 function appendButton(e) {
     console.log("appendButton", e);
-    const div = appendControlDiv(e);
-    div.dxButton({
+    const $button = appendControlDiv(e);
+    $button.dxButton({
         text: e.text,
         width: e.width,
         elementAttr: e.elementAttr,
@@ -512,14 +518,18 @@ function appendButton(e) {
         onClick: e.onClick
     });
 
+    adjustButtonIconIfNeeded(e, $button);
+
+    return $button.dxButton("instance");
+}
+
+function adjustButtonIconIfNeeded(e, $button) {
     if (e.icon != undefined && !e.icon.startsWith("dx-") && !e.icon.startsWith("bi")) {
-        const buttonIcon = div.find(".dx-button-content i");
+        const buttonIcon = $button.find(".dx-button-content i");
         console.log("buttonIcon", buttonIcon);
         buttonIcon.removeClass(`dx-icon dx-icon-${e.icon}`);
         buttonIcon.addClass(e.icon);
     }
-
-    return div.dxButton("instance");
 }
 
 function appendControlDiv(e) {
@@ -1514,7 +1524,7 @@ function showPanel(e) {
         panel.remove();
     }
 
-    panel = $(`<div id="${e.id}" class="panel"></div>`).appendTo($("#mobile-page"));
+    panel = $(`<div id="${e.id}" class="panel"></div>`).appendTo($("body"));
     if (e.noAnimation ?? false)
         panel.addClass("no-animation");
 
@@ -1628,19 +1638,57 @@ function showDateRangePanel(e) {
 
     dateRangeControl.setValues(dateRangeBox.fromDate, dateRangeBox.toDate);
 
-    const dateRangeFromTo = $(`<div id="date-range-from-to">`).appendTo($(panel.find(".panel-body")[0]));
+    const $panelBody = $(panel.find(".panel-body")[0]);
+    const dateRangeFromTo = $(`<div id="date-range-from-to">`).appendTo($panelBody);
 
     dateRangeControl.fromDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-from", title: "Từ ngày", height: "30px", value: dateRangeBox.fromDate, onValueChanged: onDateRangeFromValueChanged });
 
     dateRangeControl.toDateBox = appendDateField({ container: dateRangeFromTo, idPrefix: "date-range-to", title: "Đến ngày", height: "30px", value: dateRangeBox.toDate, onValueChanged: onDateRangeToValueChanged });
 
-    addDateOptions("day", "Ngày");
-    addDateOptions("week", "Tuần");
-    addDateOptions("month", "Tháng");
-    addDateOptions("year", "Năm");
+    const $options = $(`<div class='grid-2x2'>`).appendTo($panelBody);
+
+    addDateOptions($options, "day", "Ngày");
+    addDateOptions($options, "week", "Tuần");
+    addDateOptions($options, "month", "Tháng");
+    addDateOptions($options, "year", "Năm");
 
     return panel;
 };
+
+function addDateOptions($container, dateComponent, title) {
+    let $option = $(`<div id="${dateComponent}-options" class="round-tag bg-border-light-gray py-2">`).appendTo($container);
+
+    $(`<div>`)
+        .appendTo($option)
+        .createButton({
+            text: "", stylingMode: "text", type: "default", icon: "icon-chevron-left", width: "40px",
+            elementAttr: { class: "icon-no-padding" },
+            onClick: function () {
+                dateOptionClicked(`${dateComponent}`, 0);
+            }
+        });
+
+    $(`<div>`)
+        .appendTo($option)
+        .createButton({
+            text: `${title} hiện tại`, stylingMode: "text", type: "default",
+            elementAttr: { class: "flex-fill" },
+            onClick: function () {
+                dateOptionClicked(`${dateComponent}`, 1);
+            }
+        });
+
+    $(`<div>`)
+        .appendTo($option)
+        .createButton({
+            text: ``, stylingMode: "text", type: "default", icon: "icon-chevron-right", width: "40px",
+            elementAttr: { class: "icon-no-padding" },
+            onClick: function () {
+                dateOptionClicked(`${dateComponent}`, 2);
+            }
+        });
+    //flex-fill-equal
+}
 
 function showFilterPanel(e) {
     let filterPanel = showPanel({
@@ -1702,30 +1750,13 @@ function isExternalFilter(filter) {
     return filter.displayAsTabs ?? false;
 }
 
-function addDateOptions(dateComponent, title) {
-    let container = $(`<div id="${dateComponent}-options" class="d-flex gap-2 mt-3">`).appendTo($("#date-range-panel .panel-body"));
+function dateOptionClicked(dateComponent, ordinal) {
+    console.log("dateOptionClick", dateComponent, ordinal);
 
-    let div = $(`<div id='${dateComponent}-option-0'>`).appendTo(container);
-    div.dxButton({ icon: `bi bi-chevron-left`, stylingMode: "outlined", type: "default", height: "30px", onClick: dateOptionClicked });
-    div.addClass("flex-fill-equal");
+    let isPrevious = ordinal == 0;
+    let isNext = ordinal == 2;
 
-    div = $(`<div id='${dateComponent}-option-1'>`).appendTo(container);
-    div.dxButton({ text: `${title} hiện tại`, stylingMode: "contained", type: "default", height: "30px", onClick: dateOptionClicked });
-    div.addClass("flex-fill-double");
-
-    div = $(`<div id='${dateComponent}-option-2'>`).appendTo(container);
-    div.dxButton({ icon: `bi bi-chevron-right`, stylingMode: "outlined", type: "default", height: "30px", onClick: dateOptionClicked });
-    div.addClass("flex-fill-equal");
-}
-
-function dateOptionClicked(e) {
-    let divId = e.element.attr("id");
-    console.log("dateOptionClick", e, divId);
-
-    let isPrevious = divId.endsWith("0");
-    let isNext = divId.endsWith("2");
-
-    if (divId.startsWith("day")) {
+    if (dateComponent == "day") {
         if (isPrevious) {
             const date = dateRangeControl.fromDate.addDays(-1);
             dateRangeControl.toDateBox.option("value", date);
@@ -1735,7 +1766,7 @@ function dateOptionClicked(e) {
             const date = new Date();
             dateRangeControl.setValues(date, date);
         }
-    } else if (divId.startsWith("week")) {
+    } else if (dateComponent == "week") {
         if (isPrevious) { // Previous week
             let toDate = dateRangeControl.fromDate;
             let dayOfWeek = toDate.getDay(); // 0 (Sunday) to 6 (Saturday)
@@ -1755,7 +1786,7 @@ function dateOptionClicked(e) {
             const toDate = fromDate.addDays(6);
             dateRangeControl.setValues(fromDate, toDate);
         }
-    } else if (divId.startsWith("month")) {
+    } else if (dateComponent == "month") {
         if (isPrevious) { // Previous month
             const toDate = dateRangeControl.fromDate.firstDateOfMonth().addDays(-1);
             const fromDate = toDate.firstDateOfMonth();
@@ -1784,6 +1815,23 @@ function dateOptionClicked(e) {
             dateRangeControl.setValues(fromDate, toDate);
         }
     }
+
+    blink($("#date-range-from-date-box")[0]);
+    blink($("#date-range-to-date-box")[0]);
+}
+
+function blink(element) {
+    const blinkAnimation = element.animate(
+        [
+            { borderColor: "var(--color-main)" },
+            { borderColor: "#ddd" },
+        ],
+        {
+            duration: 500,      // Thời gian 1 nhịp (ms)
+            iterations: 1       // Số lần nhấp nháy (dùng Infinity nếu muốn lặp mãi)
+        }
+    );
+    // Có thể dừng bất cứ lúc nào bằng: blinkAnimation.cancel();
 }
 
 function closeDateRangePanel() {
@@ -2305,7 +2353,7 @@ function showDetailScreen() {
 
     $("#main-content").css({ "top": "50px", "bottom": "0" });
     if (isLightPageHeader) {
-        $("#mobile-page").css({ "background-color": "#f6f7fa" });
+        $("#main-content").css({ "background-color": "#f6f7fa" });
     }
 
     $("#footer-menu").remove();

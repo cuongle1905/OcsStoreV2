@@ -48,7 +48,7 @@
 
                 const $billDetails = $(`<div>`).appendTo($details);
                 for (const d of data.Details) {
-                    const $tag = $(`<div class='round-tag py-1'>`).appendTo($billDetails);
+                    const $tag = $(`<div class='round-tag bg-border-light-blue py-1'>`).appendTo($billDetails);
                     $(`<div class='round-tag-item main-color'>${d.ItemName}</div>`).appendTo($tag);
                     $(`<div class='round-tag-item label-color fw-500'>${numberFormatter.format(d.Quantity)} kg <i class="icon-x fs-08"></i> ${numberFormatter.format(d.Price)} đ/kg</div>`).appendTo($tag);
                 }

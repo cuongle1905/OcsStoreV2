@@ -19,9 +19,9 @@
     long selectedDate = 0;
     if (long.TryParse(Context.Request.Query["Date"], out long result))
         selectedDate = result;
-        
+
     long unixSeconds = Context.Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Context.Request);
-    
+
     // int loginSession = Session.LoginSession(Context.Request);
     if (!hasToken && (Context.Request.Path != "/" && Context.Request.Path != "/index"))
     {
@@ -42,7 +42,7 @@
     {
         if (isAdmin || permissionIds.Contains(Permission.AdminReport))
             menuItems.Add(new MenuItem() { Text = "Trang chủ", Icon = "icon-home", Link = "/" });
-        
+
         if (isAdmin || permissionIds.Contains(Permission.ViewStock))
             menuItems.Add(new MenuItem() { Text = "Tồn kho", Icon = "icon-box", Link = "/stock" });
 
@@ -75,10 +75,17 @@
 
         menuItems.Add(new MenuItem() { Text = "Logout", Icon = "bi bi-box-arrow-right", Link = "#" });
     }
+
+    var mainPages = menuItems.Select(i => i.Link);
+    var path = Context.Request.Path.ToString().ToLower();
+    bool isMainPage = mainPages.Contains(path);
+
+    string[] lightDetailPages = ["/bill"];
+    bool isOldDetailPage = !isMainPage && lightDetailPages.Contains(path);
 }
 <head>
     <base href="~/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="">
@@ -237,18 +244,21 @@
     </script>
     <div id="mobile-page">
         <div id="page-header">
-            <div id="top-bar" class="d-flex align-items-center p-2">
-                <img src="/images/coffee-bean.png" />
-                <span class="fw-800 flex-fill">UNI COFFEE</span>
+            @if (isMainPage)
+            {
+                <div id="top-bar" class="d-flex align-items-center p-2">
+                    <img src="/images/coffee-bean.png" />
+                    <span class="fw-800 flex-fill">UNI COFFEE</span>
 
-                @if (hasToken && menuItems.Count > maxNumberOfFooterItems)
-                {
-                    <div id="menu-button" class="blue" onclick="showMenu()">
-                        <span style="font-size: 1rem; margin-right: 8px;">Danh mục</span><i class="bi bi-grid"></i>
-                    </div>
-                }
-            </div>
-            <div id="page-title-container" class="d-flex align-items-center" style="padding: 12px 16px">
+                    @if (hasToken && menuItems.Count > maxNumberOfFooterItems)
+                    {
+                        <div id="menu-button" class="blue" onclick="showMenu()">
+                            <span style="font-size: 1rem; margin-right: 8px;">Danh mục</span><i class="bi bi-grid"></i>
+                        </div>
+                    }
+                </div>
+            }
+            <div id="page-title-container" class="d-flex align-items-center" style="padding: 12px 16px; background-color:@(isOldDetailPage? "var(--color-main)" : "white")">
                 <a id="go-back" class="back-arrow" href="#"><i class="icon-arrow-left"></i></a>
                 <div id="page-title" class="flex-fill"></div>
             </div>
@@ -312,9 +322,9 @@
 
 <script>
     $(function () {
-        if (isLightPageHeader) {
-            $("#top-bar").css({ "background-color": "white", "color": "#333" });
-        }
+        // if (isLightPageHeader) {
+        //     $("#top-bar").css({ "background-color": "white", "color": "#333" });
+        // }
         $("#page-title").html(pageTitle);
 
         console.log("goBackUrl", goBackUrl);

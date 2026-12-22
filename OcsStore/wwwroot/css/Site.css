@@ -30,7 +30,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 a, a:link, a:visited {
-    color: var(--common-color-text-highlight);
+    color: var(--color-main);
     text-decoration: none;
 }
 a:hover, a:active {
@@ -50,7 +50,7 @@ a.secondary-link, a.secondary-link:link, a.secondary-link:visited {
     text-decoration: none;
 }
 #main-content .normal-text-link:hover {
-    color: var(--common-color-text-highlight) /*var(--my-blue-text)*/ /*#0065FF*/;
+    color: var(--color-main) /*var(--my-blue-text)*/ /*#0065FF*/;
     text-decoration: none;
 }
 
@@ -68,7 +68,7 @@ a.secondary-link, a.secondary-link:link, a.secondary-link:visited {
     text-decoration: none;
 }
 #main-content .text-block-link:hover {
-    color: var(--common-color-text-highlight);
+    color: var(--color-main);
     background-color: #ddf0ea;
     text-decoration: none;
 }
