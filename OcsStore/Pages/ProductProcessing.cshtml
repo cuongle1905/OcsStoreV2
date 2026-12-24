@@ -1,4 +1,5 @@
 ﻿@page
+@using Microsoft.AspNetCore.Http.Extensions
 @using OcsStore.Models
 @model OcsStore.Pages.ProductProcessingModel
 @{
@@ -6,16 +7,17 @@
     {
         Response.Redirect("/");
     }
+    long unixSeconds = Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Request);
     bool canManageProductProcessing = Session.HasPermission(Request, Permission.ManageProductProcessings);
 }
-<style>
-    .dx-list-item-content {
-        padding: 10px 8px 10px 16px;
-    }
-</style>
+@section HeadSection {
+    <script src="~/js/produce.js?v@(unixSeconds)"></script>
+}
 
 <script>
     pageTitle = "Trộn";
+    getMaterialUrl = '@Url.Action("GetMaterials", "Data")';
+    produceItemUrl = '@Url.Action("ProduceItem", "Data")';
     deleteUrl = '@Url.Action("DeleteProcessing", "Processing")';
     editDateTimeUrl = '@Url.Action("EditDateTime", "Processing")';
     var itemGroupId = 2;
@@ -25,7 +27,16 @@
 
     $(function () {
         if (canManageProductProcessing) {
-            appendCreateButtonAtPageTitle({ text: "Tạo mẻ trộn", url: "productprocessing/new" });
+            appendCreateButtonAtPageTitle({
+                text: "Tạo mẻ trộn", onClick: function () {
+                    showProducePanel({
+                        items: items,
+                        onDataChanged: function (e) {
+                            reloadList();
+                        }
+                    });
+                }
+            });
         }
 
         setupDataView({

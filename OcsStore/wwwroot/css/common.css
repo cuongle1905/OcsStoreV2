@@ -34,7 +34,7 @@
 }
 
 body {
-    background-color: #666;
+    background-color: black;
 }
 
 /*@supports (font-variation-settings: normal) {
@@ -897,6 +897,7 @@ i.bi.bi-trash {
 
 .no-border-box.dx-texteditor.dx-editor-outlined {
     border: none;
+    background-color: transparent;
 }
 .no-border-box .dx-texteditor-input {
     padding-left: 0;

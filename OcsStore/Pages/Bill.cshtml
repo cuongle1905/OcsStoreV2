@@ -1,4 +1,5 @@
 ﻿@page "/bill"
+@using Microsoft.AspNetCore.Http.Extensions
 @using OcsStore.Models
 @model OcsStore.Pages.BillModel
 @{
@@ -6,8 +7,11 @@
     {
         Response.Redirect("/");
     }
-
+    long unixSeconds = Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Request);
     bool isNewBill = Model.Bill.Id == 0;
+}
+@section HeadSection {
+    <script src="~/js/produce.js?v@(unixSeconds)"></script>
 }
 <style>
     :root {
@@ -64,6 +68,8 @@
 </style>
 
 <script>
+    getMaterialUrl = '@Url.Action("GetMaterials", "Data")';
+    produceItemUrl = '@Url.Action("ProduceItem", "Data")';
     var customerSelectBox;
     var debitCheckBox;
     var bill = @Html.Raw(Json.Serialize(Model.Bill));
@@ -76,17 +82,16 @@
 
     isLightPageHeader = true;
     var $customerInfo;
-    let $billDateTime;
     var [billDate, billTime] = getCurrentDateTime();
-    var dateLabel, timeLabel;
-
-    var addDataPopup;
+    
+    var billDetails = [{ Item: 0, ItemName: "New", Quantity: 0, Price: 0 }];
     var customerId;
     var saveButton;
     var $footerMessage, $netLabel, $vatLabelPercentLabel, $vatLabel, $grossLabel;
     var net = 0, vatPercent = 0, vat = 0, gross = 0;
     var debitCheckBox;
     var customerLastBillDetails;
+    var inputFields;
 
     $(function () {
         const $topSection = $("<div id='top-section' class='round-section'>").appendTo($("#main-content"));
@@ -97,8 +102,15 @@
         $("#customer-select-box").addClass("no-border-box");
 
         $customerInfo = $("<div class='label-color'>").appendTo($topSection);
-        $billDateTime = $(`<div class='pointer mt-1 label-color' onClick='editDateTime()'>`).appendTo($topSection);
-        displayDateTime();
+        
+        const $billDateTime = $(`<div class='label-color'>`).appendTo($topSection);
+        $billDateTime.dateTimeLabelButton({
+            date: billDate, time: billTime, elementAttr: { class: "label-color" },
+            onDateChanged: function (e) {
+                billDate = e.date;
+                billTime = e.time;
+            }
+        });
 
         setupFooter();
 
@@ -129,8 +141,6 @@
             onClick: saveData
         });
     } 
-     
-    var billDetails = [{ Item: 0, ItemName: "New", Quantity: 0, Price: 0 }];
 
     function setupList() {
         const listTitle = $(`<div class='round-section-title'>Dòng hàng</div>`).appendTo($("#main-content"));
@@ -213,8 +223,6 @@
         }).dxCheckBox("instance");
     }
 
-    var inputFields;
-
     function addDetail() {
         const addedItemIds = billDetails.map(d => d.Item);
         const unselectedItemIds = saleItems.filter(item => !addedItemIds.includes(item.Id));
@@ -233,6 +241,7 @@
             // Adding first detail, try to get info from last bill detail of customer
             console.log("customerLastBillDetails", customerLastBillDetails);
             inputFields[0].value = customerLastBillDetails[0].Item;
+            inputFields[1].value = customerLastBillDetails[0].Quantity;
             inputFields[2].value = customerLastBillDetails[0].Price;
         }
 
@@ -322,26 +331,9 @@
                 if (billDetails.length <= 1) {
                     addDetail();
                 }
-
             },
             error: handleAjaxError
         });
-    }
-
-    function editDateTime() {
-        showInputDateTimePopup({
-            title: "Chọn ngày giờ", date: billDate, time: billDate.setHHmm(billTime),
-            updateInputDateTime: function () {
-                billDate = $("#input-date-time-popup-date-box").dxDateBox("instance").option("value");
-                billTime = $("#input-date-time-popup-time-box").dxDateBox("instance").option("text");
-                displayDateTime();
-                $("#input-date-time-popup").remove();
-            }
-        });
-    }
-    
-    function displayDateTime() {
-        $billDateTime.html([billDate.ddMMyyyy(), billTime].join(" &middot; "));
     }
 
     function editVAT() {
@@ -431,133 +423,14 @@
         });
     }
 
-    /** @@type { any } */
-    var produceData = {};
-
     function produce(itemId, itemName, quantity) {
         console.log("Produce", itemId, itemName, quantity);
-        $.ajax({
-            url: '@Url.Action("GetMaterials", "Data")',
-            method: "POST",
-            data: { itemId: itemId },
-            success: function (result) {
-                let materials = result.map(m => ({ Id: m.Material, Name: m.Name, BaseQuantity: m.Quantity, EstimateQuantity: m.Quantity * quantity, Quantity: m.Quantity * quantity, Soh: m.Soh }));
-                console.log("GetMaterials", result, materials);
-                showProducePanel({ itemId: itemId, itemName: itemName, quantity: quantity, materials: materials });
-            },
-            error: handleAjaxError
-        });
-    }
-
-    var produceMaterialList;
-
-    function showProducePanel(produceInfo) {
-        produceData = produceInfo;
-        const panelConfig = {
-            id: "produce-panel",
-            title: "Trộn ngay cho đơn hàng",
-            leftButtonText: "Hủy",
-            rightButtonText: "Lưu mẻ trộn",
-            onRightButtonClick: applyProduce
-        }
-
-        const panel = showPanel(panelConfig);
-        const $panelBody = $(panel.find(".panel-body")[0]);
-
-        const $productInfo = $(`<div class='round-section bg-section-gray'>`).appendTo($panelBody);
-        $(`<div class='label-color'>Thành phẩm</div>`).appendTo($productInfo);
-        $(`<div class='fw-600 fs-11'>${produceData.itemName}</div>`).appendTo($productInfo);
-        
-        $(`<div class='fw-600 mt-3 mb-2'>Kg thành phẩm cần trộn</div>`).appendTo($panelBody);
-        const quantityBox = appendNumberBox({
-            id: "produce-quantity", container: $panelBody, height: "30px", format: "#,##0.#", min: produceData.quantity, max: 9999,
-            onFocusIn: onNumberBoxFocusIn,
-            onValueChanged: function (e) {
-                console.log("produce-quantity onValueChanged", e);
-                produceData.quantity = e.value;
-                for (var material of produceData.materials) {
-                    material.EstimateQuantity = e.value * material.BaseQuantity;
-                    material.Quantity = material.EstimateQuantity;
-                }
-                produceMaterialList.reload();
-            }
-        });
-
-        $(`<div class='label-color mt-2 fs-09'>Không nhỏ hơn ${numberFormatter1.format(produceData.quantity)} kg đang thiếu. Được tăng để trộn dư.</div>`).appendTo($panelBody);
-
-        $(`<div class='fw-600 mt-3 mb-2'>Hạt rang theo công thức</div>`).appendTo($panelBody);
-
-        const $listHeader = $(`<div class='round-list-header'>`).appendTo($panelBody);
-        $(`<div class='flex-fill'>Mã hạt</div>`).appendTo($listHeader);
-        $(`<div class='text-end' style='width: 100px'>Dự kiến</div>`).appendTo($listHeader);
-        $(`<div class='text-end' style='width: 100px'>Thực dùng</div>`).appendTo($listHeader);
-
-        const $materialList = $(`<div id="produce-material-list" class='round-list'>`).appendTo($panelBody);
-        let listConfigs = {
-            dataSource: new DevExpress.data.DataSource({
-                store: new DevExpress.data.ArrayStore({
-                    key: 'Id',
-                    data: produceData.materials,
-                })
-            }),
-            hoverStateEnabled: false,
-            itemTemplate: function (data) {
-                console.log("Materials itemTemplate", data);
-                const $listItem = $(`<div class='d-flex align-items-center' style=''>`);
-
-                $(`<div class='flex-fill fw-600 fs-11'>${data.Name}<div class='label-color fs-09'>Tồn ${numberFormatter1.format(data.Soh)} kg</div></div>`).appendTo($listItem);
-
-                $(`<div id='produce-list-item-estimate-${data.Id}' class='text-end label-color' style='width: 100px'>${numberFormatter1.format(data.EstimateQuantity)} kg</div>`).appendTo($listItem);
-
-                const $listQuantity = $(`<div class='d-flex align-items-center justify-content-end label-color' style='width: 100px'>`).appendTo($listItem);
-                const $quantityNumberBox = $(`<div>`).appendTo($listQuantity);
-                appendNumberBox({
-                    id: `produce-quantity-box-${data.Id}`, container: $quantityNumberBox, width: "60px", height: "30px",
-                    format: "#,##0.#", min: 0, max: 9999, value: data.Quantity,
-                    onFocusIn: onNumberBoxFocusIn,
-                    onValueChanged: function (e) {
-                        data.Quantity = e.value;
-                        console.log("produce-quantity-box onValueChanged", data);
-                    }
-                });
-
-                $(`<div class='label-color ms-2'>kg</div>`).appendTo($listQuantity);
-
-                return $listItem;
-            }
-        }
-        produceMaterialList = $materialList.dxList(listConfigs).dxList('instance');
-
-        quantityBox.option("value", produceData.quantity);
-
-        return panel;
-    }
-
-    function applyProduce() {
-        console.log("applyProduce", produceData);
-        for (const material of produceData.materials) {
-            if (material.Quantity > material.Soh) {
-                DevExpress.ui.dialog.alert(`Không đủ số lượng ${material.Name}`, "Cảnh báo");
-                return;
-            }
-        }
-
-        DevExpress.ui.dialog.confirm(`<i>Bạn có chắc chắn muốn lưu mẻ trộn?</i>`, "Xác nhận").then(function (dialogResult) {
-            if (dialogResult) {
-                produceData.date = billDate.toISOString();
-                produceData.time = billTime;
-                $.ajax({
-                    url: '@Url.Action("ProduceItem", "Data")',
-                    method: "POST",
-                    contentType: 'application/json; charset=utf-8', // Bắt buộc phải có dòng này
-                    data: JSON.stringify(produceData),              // Bắt buộc chuyển object thành chuỗi JSON
-                    success: function (result) {
-                        closePanel();
-                        const detail = billDetails.find(d => d.Item == produceData.itemId);
-                        loadSohForDetail(detail);
-                    },
-                    error: handleAjaxError
-                });
+        showProducePanel({
+            title: "Trộn ngay cho đơn hàng", items: saleItems, date: billDate, time: billTime,
+            itemId: itemId, itemName: itemName, quantity: quantity,
+            onDataChanged: function(e) {
+                const detail = billDetails.find(d => d.Item == e.itemId);
+                loadSohForDetail(detail);
             }
         });
     }

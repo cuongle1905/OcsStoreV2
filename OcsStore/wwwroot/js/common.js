@@ -1066,6 +1066,7 @@ function appendSelectBox(e) {
         disabled: e.disabled,
         width: e.width,
         height: e.height ?? "24px",
+        elementAttr: e.elementAttr,
         displayExpr: e.nameField,
         valueExpr: e.idField,
         value: e.value,
@@ -1546,12 +1547,14 @@ function showPanel(e) {
     panelBody.css("padding", e.bodyPadding ?? "0 16px");
 
     const panelFooter = $(`<div class="panel-footer">`).appendTo(panelContent);
-    const leftButton = $(`<div id="${e.id}-left-button">`).appendTo(panelFooter);
-    const rightButton = $(`<div id="${e.id}-right-button">`).appendTo(panelFooter);
+    const $leftButton = $(`<div id="${e.id}-left-button" class='panel-left-button'>`).appendTo(panelFooter);
+    const $rightButton = $(`<div id="${e.id}-right-button" class='panel-right-button'>`).appendTo(panelFooter);
 
-    leftButton.dxButton({ text: e.leftButtonTitle ?? "Bỏ qua", stylingMode: "outlined", type: "default", height: "30px", onClick: e.onLeftButtonClick ?? closePanel });
+    const leftButton = $leftButton.dxButton({ text: e.leftButtonTitle ?? "Bỏ qua", stylingMode: "outlined", type: "default", height: "30px", onClick: e.onLeftButtonClick ?? closePanel }).dxButton("instance");
+    panel.data('left-button', leftButton);
 
-    rightButton.dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: e.onRightButtonClick ?? closePanel });
+    const rightButton = $rightButton.dxButton({ text: "Áp dụng", stylingMode: "contained", type: "default", height: "30px", onClick: e.onRightButtonClick ?? closePanel }).dxButton("instance");
+    panel.data('right-button', rightButton);
 
     return panel;
 }
@@ -1583,7 +1586,8 @@ function showInputPanel(e) {
         if (field.type == "select") {
             console.log("field type select", field.values);
             field.control = appendSelectField({
-                id: controlId, container: container, title: field.title, dataSource: field.values, value: field.value,
+                id: controlId, container: container, title: field.title, elementAttr: { class: "no-border-box" },
+                dataSource: field.values, value: field.value,
                 onValueChanged: function (ee) {
                     console.log("field onValueChanged", field);
                     const selectedItem = ee.component.option("selectedItem");
@@ -1596,7 +1600,6 @@ function showInputPanel(e) {
                     }
                 }
             });
-            $(`#${controlId}`).addClass("no-border-box");
         } else if (field.type == "number") {
             field.control = appendNumberField({
                 id: controlId, container: container, title: field.title, value: field.value, height: "36px", format: field.format, decimals: field.decimals,
@@ -2358,3 +2361,50 @@ function showDetailScreen() {
 
     $("#footer-menu").remove();
 }
+
+$.fn.createTextButton = function (e) {
+    e.stylingMode = 'text';
+    e.type = 'default';
+    e.width = 'auto';
+    if (e.elementAttr == undefined) {
+        e.elementAttr = {};
+    }
+    if (e.elementAttr.class == undefined) {
+        e.elementAttr.class = "";
+    }
+    e.elementAttr.class += " text-button";
+    const $button = this.dxButton(e).dxButton("instance");
+    adjustButtonIconIfNeeded(e, this);
+    return $button;
+};
+
+
+$.fn.dateTimeLabelButton = function (e) {
+    const $div = this;
+    $div.data('date', e.date);
+    $div.data('time', e.time);
+
+    const button = $div.createTextButton({
+        container: this, text: [e.date.ddMMyyyy(), e.time].join(" • "),
+        onClick: function () {
+            showInputDateTimePopup({
+                title: "Chọn ngày giờ", date: $div.data('date'), time: $div.data('date').setHHmm($div.data('time')),
+                updateInputDateTime: function () {
+                    const date = $("#input-date-time-popup-date-box").dxDateBox("instance").option("value");
+                    const time = $("#input-date-time-popup-time-box").dxDateBox("instance").option("text");
+
+                    $div.data('date', date);
+                    $div.data('time', time);
+
+                    button.option("text", [date.ddMMyyyy(), time].join(" • "));
+
+                    if (e.onDateChanged != undefined)
+                        e.onDateChanged({ date: date, time: time });
+
+                    $("#input-date-time-popup").remove();
+                }
+            });
+        }
+    });
+    return button;
+};

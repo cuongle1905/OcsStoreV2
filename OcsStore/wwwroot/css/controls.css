@@ -67,6 +67,9 @@
 .dx-button-has-text .dx-button-content {
     padding: 0.6rem 1rem;
 }
+.dx-button-has-text.text-button .dx-button-content {
+    padding: 0.4rem 0;
+}
 
 .dx-popup-content {
     padding: 20px;
@@ -106,6 +109,12 @@
 
 .dx-button-mode-text.dx-button-default, .dx-button-mode-text.dx-button-default .dx-icon {
     color: var(--common-color-main);
+}
+.dx-button-mode-text.dx-button-default.text-button, .dx-button-mode-text.dx-button-default.text-button .dx-icon {
+    color: inherit;
+}
+.dx-button-mode-text.dx-button-default.label-color, .dx-button-mode-text.dx-button-default.label-color .dx-icon {
+    color: var(--label-color);
 }
 
 .dx-button-mode-text.dx-button-default.dx-state-focused, .dx-button-mode-text.dx-button-default.dx-state-focused .dx-icon,
