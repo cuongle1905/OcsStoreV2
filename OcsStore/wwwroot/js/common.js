@@ -195,24 +195,25 @@ function gridDataLoadedForUsedData(records) {
 function deleteActionCellTemplate(container, options) {
     console.log("deleteActionCellTemplate", options.data.AllowDelete);
     if (options.data.AllowDelete == undefined || options.data.AllowDelete)
-        container.html(`<a href="#" class="icon-link" onclick="deleteRowData(${options.rowIndex});"><i class="bi bi-trash"></i></a>`)
+        container.html(`<a href="#" class="icon-link" onclick="deleteRowData(event, ${options.rowIndex});"><i class="bi bi-trash"></i></a>`)
 }
 
 function editTimeCellTemplate(container, options) {
-    container.html(`<a href="#" class="text-link" onClick="editRowDateTime(${options.rowIndex});">${options.text}</a>`);
+    container.html(`<a href="#" class="text-link" onClick="editRowDateTime(event, ${options.rowIndex});">${options.text}</a>`);
 }
 
 function editTimeCellTemplateForContent(container, options, htmlContent) {
-    container.html(`<a href="#" class="text-link" onClick="editRowDateTime(${options.rowIndex});">${htmlContent}</a>`);
+    container.html(`<a href="#" class="text-link" onClick="editRowDateTime(event, ${options.rowIndex});">${htmlContent}</a>`);
 }
 
 function linkCellTemplate(container, options) {
-    container.html(`<a href="#" class="text-link" onClick="cellLinkClicked(${options.rowIndex});">${options.text}</a>`);
+    container.html(`<a href="#" class="text-link" onClick="cellLinkClicked(event, ${options.rowIndex});">${options.text}</a>`);
 }
 
 var cellLinkUrl = '';
 
-function cellLinkClicked(rowIndex) {
+function cellLinkClicked(e, rowIndex) {
+    e.preventDefault();
     let grid = $("#main-grid").dxDataGrid("instance");
     const visibleRows = grid.getVisibleRows();
     const rowData = visibleRows[rowIndex].data;
@@ -226,7 +227,8 @@ String.prototype.lowercaseFirstLetter = function () {
 var deleteUrl = '';
 var deleteRowKeyFields = [];
 
-function deleteRowData(rowIndex) {
+function deleteRowData(e, rowIndex) {
+    e.preventDefault();
     let grid = $("#main-grid").dxDataGrid("instance");
     const hasNameColumn = grid.columnOption("Name") !== undefined;
     const visibleRows = grid.getVisibleRows();
@@ -263,7 +265,8 @@ var editDateTimeUrl = '@Url.Action("EditDateTime", "ControllerName")';
 var editDateTimePopup;
 var editDateTimeRowData;
 
-function editRowDateTime(rowIndex) {
+function editRowDateTime(e, rowIndex) {
+    e.preventDefault();
     let grid = $("#main-grid").dxDataGrid("instance");
     const visibleRows = grid.getVisibleRows();
     const rowData = visibleRows[rowIndex].data;
@@ -1320,7 +1323,9 @@ function addTabList(containerId, tabId, texts, selectedTabIndex, tabItemClickedF
         const tabLink = $(`<a class="nav-link" href="#">${texts[i]}</a>`);
         tabItem.append(tabLink);
         const childIndex = i + 1;
-        tabLink.on("click", function () {
+        tabLink.on("click", function (e) {
+            console.log("tabItemClicked1");
+            e.preventDefault();
             $(`#${tabId} .nav-link`).removeClass("active");
             $(`#${tabId} li:nth-child(${childIndex}) .nav-link`).addClass("active");
             tabItemClickedFunc(childIndex - 1);
@@ -1580,6 +1585,8 @@ function showInputPanel(e) {
 
     const panel = showPanel(e);
     const container = $(panel.find(".panel-body")[0]);
+
+    console.log("showInputPanel", e.fields);
 
     for (const field of e.fields) {
         const controlId = `${e.id}-${field.id}`;

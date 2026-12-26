@@ -18,8 +18,6 @@ public partial class MyDbContext : DbContext
 
     public virtual DbSet<BillDetailView> BillDetailViews { get; set; }
 
-    public virtual DbSet<BillSummaryView> BillSummaryViews { get; set; }
-
     public virtual DbSet<BillView> BillViews { get; set; }
 
     public virtual DbSet<CashInventory> CashInventories { get; set; }
@@ -411,13 +409,6 @@ public partial class MyDbContext : DbContext
                 .HasColumnName("vat_percent");
         });
 
-        modelBuilder.Entity<BillSummaryView>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("bill_summary_view");
-        });
-
         modelBuilder.Entity<BillView>(entity =>
         {
             entity
@@ -591,14 +582,11 @@ public partial class MyDbContext : DbContext
                 .HasNoKey()
                 .ToView("customer_last_bill_detail_view");
 
+            entity.Property(e => e.Bill).HasColumnName("bill");
             entity.Property(e => e.BillDetailId).HasColumnName("bill_detail_id");
-            entity.Property(e => e.BillId).HasColumnName("bill_id");
             entity.Property(e => e.Customer)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("customer");
-            entity.Property(e => e.Date)
-                .HasColumnType("datetime")
-                .HasColumnName("date");
             entity.Property(e => e.Item).HasColumnName("item");
             entity.Property(e => e.Price)
                 .HasPrecision(10, 2)
@@ -606,14 +594,6 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Quantity)
                 .HasPrecision(10, 2)
                 .HasColumnName("quantity");
-            entity.Property(e => e.Time)
-                .IsRequired()
-                .HasMaxLength(5)
-                .IsFixedLength()
-                .HasColumnName("time");
-            entity.Property(e => e.TotalValue)
-                .HasPrecision(14, 2)
-                .HasColumnName("total_value");
             entity.Property(e => e.VatPercent)
                 .HasPrecision(4)
                 .HasColumnName("vat_percent");
@@ -1916,6 +1896,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.DateCreated)
                 .HasColumnType("datetime")
                 .HasColumnName("date_created");
+            entity.Property(e => e.Deliverable).HasColumnName("deliverable");
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.Item).HasColumnName("item");
             entity.Property(e => e.ItemGroup)
@@ -1938,6 +1919,10 @@ public partial class MyDbContext : DbContext
                 .HasPrecision(8)
                 .HasColumnName("sale_price");
             entity.Property(e => e.Selected).HasColumnName("selected");
+            entity.Property(e => e.Soh)
+                .HasPrecision(10, 2)
+                .HasDefaultValueSql("'0.00'")
+                .HasColumnName("soh");
             entity.Property(e => e.Store)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("store");

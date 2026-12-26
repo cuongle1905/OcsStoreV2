@@ -70,6 +70,9 @@
 .dx-button-has-text.text-button .dx-button-content {
     padding: 0.4rem 0;
 }
+.dx-button-has-text.short-button .dx-button-content {
+    padding: 0.3rem 1rem;
+}
 
 .dx-popup-content {
     padding: 20px;

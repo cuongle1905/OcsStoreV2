@@ -7,6 +7,15 @@
     {
         Response.Redirect("/");
     }
+    
+    string itemId = Request.Query["Item"].ToString();
+    if (string.IsNullOrEmpty(itemId) || itemId == "null")
+        itemId = "0";
+
+    string quantity = Request.Query["Quantity"].ToString();
+    if (string.IsNullOrEmpty(quantity) || quantity == "null")
+        quantity = "0";
+
     long unixSeconds = Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Request);
     bool isNewBill = Model.Bill.Id == 0;
 }
@@ -68,6 +77,9 @@
 </style>
 
 <script>
+    var itemId = @(itemId);
+    var quantity = @(quantity);
+
     getMaterialUrl = '@Url.Action("GetMaterials", "Data")';
     produceItemUrl = '@Url.Action("ProduceItem", "Data")';
     var customerSelectBox;
@@ -76,7 +88,7 @@
     var billDetails = @Html.Raw(Json.Serialize(Model.BillDetails));
     var customers = @Html.Raw(Json.Serialize(Model.Customers));
     var saleItems = @Html.Raw(Json.Serialize(Model.SaleItems));
-    saleItems = saleItems.map(item => ({ Id: item.Item, Name: item.ItemName, Price: item.SalePrice }));
+    saleItems = saleItems.map(item => ({ Id: item.Item, Name: item.ItemName, Quantity: 0, Price: item.SalePrice, SalePrice: item.SalePrice }));
     var isNewBill = @(isNewBill);
     pageTitle = isNewBill ? "Tạo đơn" : "Đơn #@(Model.Bill.Id)";
 
@@ -121,6 +133,21 @@
         updateBillTotal();
 
         checkInput();
+
+        if (itemId > 0 && quantity > 0) {
+            $.ajax({
+                url: '@Url.Action("GetCustomerLastBillDetails", "Sales")',
+                method: "POST",
+                data: { itemId: itemId, quantity: quantity },
+                success: function (result) {
+                    customerLastBillDetails = result;
+                    if (customerLastBillDetails.length > 0) {
+                        customerSelectBox.option("value", customerLastBillDetails[0].Customer);
+                    }
+                },
+                error: handleAjaxError
+            });
+        }
     });
 
     function setupFooter() {
@@ -208,7 +235,7 @@
         $netLabel = $(`<div class='ms-auto fw-600'>0</div>`).appendTo($netSection);
         
         const $vatSection = $(`<div class='d-flex align-items-center'>`).appendTo($summarySection);
-        $vatLabelPercentLabel = $(`<div class='label-color py-2 pointer' onClick='editVAT()'>VAT 0%</div>`).appendTo($vatSection);
+        $vatLabelPercentLabel = $(`<div class='label-color py-2 pointer' onClick='editBillVAT()'>VAT 0%</div>`).appendTo($vatSection);
         $vatLabel = $(`<div class='ms-auto fw-600'>0</div>`).appendTo($vatSection);
         
         const $grossSection = $(`<div class='d-flex align-items-center'>`).appendTo($summarySection);
@@ -225,12 +252,29 @@
 
     function addDetail() {
         const addedItemIds = billDetails.map(d => d.Item);
-        const unselectedItemIds = saleItems.filter(item => !addedItemIds.includes(item.Id));
+        let unselectedItems = saleItems.filter(item => !addedItemIds.includes(item.Id));
+        if (customerLastBillDetails != undefined && customerLastBillDetails.length > 0) {
+            let customerItems = [];
+            let otherItems = [];
+            for (const item of unselectedItems) {
+                const lastBillDetail = customerLastBillDetails.find(d => d.Item == item.Id);
+                if (lastBillDetail != undefined) {
+                    item.Quantity = lastBillDetail.Quantity;
+                    item.Price = lastBillDetail.Price;
+                    customerItems.push(item);
+                } else {
+                    item.Quantity = 0;
+                    item.Price = item.SalePrice;
+                    otherItems.push(item);
+                }
+            }
+            unselectedItems = customerItems.concat(otherItems);
+        }
 
         inputFields = [
             {
-                id: "product", title: "Sản phẩm", type: "select", values: unselectedItemIds,
-                otherFieldsMap: { "price": "Price" }
+                id: "product", title: "Sản phẩm", type: "select", values: unselectedItems,
+                otherFieldsMap: { "quantity": "Quantity", "price": "Price" }
             },
             { id: "quantity", title: "Số lượng (kg)", type: "number", minValue: 1, format: "#,##0.#" },
             { id: "price", title: "Giá bán (đ)", type: "number" }
@@ -239,10 +283,17 @@
         const restoreItemPriceFromLastBill = (billDetails.length <= 1 && customerLastBillDetails != undefined && customerLastBillDetails.length > 0);
         if (restoreItemPriceFromLastBill) {
             // Adding first detail, try to get info from last bill detail of customer
-            console.log("customerLastBillDetails", customerLastBillDetails);
-            inputFields[0].value = customerLastBillDetails[0].Item;
-            inputFields[1].value = customerLastBillDetails[0].Quantity;
-            inputFields[2].value = customerLastBillDetails[0].Price;
+            console.log("restoreItemPriceFromLastBill customerLastBillDetails", customerLastBillDetails);
+            let lastBillDetail;
+            if (itemId > 0)
+                lastBillDetail = customerLastBillDetails.find(d => d.Item == itemId);
+            
+            if (lastBillDetail == undefined)
+                lastBillDetail = customerLastBillDetails[0];
+
+            inputFields[0].value = lastBillDetail.Item;
+            inputFields[1].value = lastBillDetail.Quantity;
+            inputFields[2].value = lastBillDetail.Price;
         }
 
         showInputPanel({
@@ -254,11 +305,6 @@
                 loadSohForDetail(detail);
             }
         });
-
-        if (restoreItemPriceFromLastBill) {
-            const numberBox = inputFields[1].control;
-            numberBox.focus();
-        }
     }
 
     function loadSohForDetail(detail) {
@@ -317,7 +363,6 @@
         checkInput();
 
         $.ajax({
-            // async: false, // To show keyboard on iOS Safari
             url: '@Url.Action("GetCustomerLastBillDetails", "Sales")',
             method: "POST",
             data: { customerId: customerId },
@@ -336,15 +381,16 @@
         });
     }
 
-    function editVAT() {
-        showInputNumberPopup({ title: `VAT hóa đơn`, value: vatPercent, suffix: "%", onValueChanged: onVATChanged });
-    }
-    
-    function onVATChanged(newValue, oldValue) {
-        console.log("onVATChanged", newValue);
-        vatPercent = newValue;
-        updateBillTotal();
-        return true;
+    function editBillVAT() {
+        showInputNumberPopup({
+            title: `VAT hóa đơn`, value: vatPercent, suffix: "%",
+            onValueChanged: function(newValue, oldValue) {
+                console.log("VAT changed", newValue);
+                vatPercent = newValue;
+                updateBillTotal();
+                return true;
+            }
+        });
     }
 
     function updateBillTotal() {

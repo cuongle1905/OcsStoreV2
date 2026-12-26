@@ -294,9 +294,15 @@ namespace OcsStore.Controllers
         }
 
         [HttpPost]
-        public IActionResult GetCustomerLastBillDetails(int customerId)
+        public IActionResult GetCustomerLastBillDetails(int customerId, int itemId, decimal quantity)
         {
-            var data = _context.CustomerLastBillDetailViews.Where(i => i.Customer == customerId).ToList();
+            CustomerLastBillDetailView[] data = [];
+
+            if (customerId > 0)
+                data = _context.CustomerLastBillDetailViews.Where(i => i.Customer == customerId).ToArray();
+            else if (itemId > 0 && quantity > 0)
+                data = _context.CustomerLastBillDetailViews.Where(i => i.Item == itemId && i.Quantity == quantity).ToArray();
+            
             return Ok(data);
         }
     }

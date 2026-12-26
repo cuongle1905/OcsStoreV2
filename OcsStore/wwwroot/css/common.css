@@ -1013,8 +1013,12 @@ i.bi.bi-trash {
     transform: translateX(-100px);
 }
 
-.bg-light-blue {
+.bg-light-blue, .dx-button-mode-outlined.dx-button-default.bg-light-blue {
     background-color: var(--bg-light-blue);
+}
+
+.dx-button-mode-outlined.dx-button-default.bg-light-blue.dx-state-active {
+    background-color: #dce6ff;
 }
 
 .round-tag {

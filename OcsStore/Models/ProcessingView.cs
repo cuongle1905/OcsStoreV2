@@ -41,5 +41,9 @@ public partial class ProcessingView
 
     public string TimeCreated { get; set; }
 
+    public decimal? Soh { get; set; }
+
+    public bool? Deliverable { get; set; }
+
     public bool? AllowDelete { get; set; }
 }
