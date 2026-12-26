@@ -261,6 +261,8 @@ namespace OcsStore.Controllers
 
             var billDetailViews = _context.BillDetailViews.Where(i => i.Date >= fromDate && i.Date <= toDate && (customerIdNumbers.Length == 0 || customerIdNumbers.Contains(i.Customer)) && (getAllPaymentStatuses || i.Paid == isPaid)).ToArray();
 
+            var isAdmin = Session.IsAdmin(Request);
+            var userId = Session.UserId(Request);
             List<DetailedBill> detailedBills = new List<DetailedBill>();
             DetailedBill detailedBill = new DetailedBill { Id = 0 };
             foreach (var d in billDetailViews)
@@ -284,6 +286,7 @@ namespace OcsStore.Controllers
                         Vat = d.BillVat ?? 0,
                         Gross = d.BillGross,
                         Paid = d.Paid ?? false,
+                        AllowDelete = isAdmin || (d.User == userId && d.Date == DateTime.Today),
                         Details = new List<BillDetailView>()
                     };
 

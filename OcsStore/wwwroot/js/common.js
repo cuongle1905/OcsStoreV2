@@ -2246,6 +2246,13 @@ function setupCommonList(e) {
         hoverStateEnabled: false,
         allowItemDeleting: e.onItemDelete != undefined || deleteUrl.length > 0 ? true : false,
         itemDeleteMode: "slideButton", // Hoặc "slideButton" để hiện nút xác nhận trước khi xóa
+        onItemRendered: function (e1) {
+            // Replace with your condition (e.g., !e.itemData.canDelete)
+            if (!(e1.itemData.AllowDelete ?? true)) {
+                // console.log("onItemRendered not allow delete", e1);
+                $(e1.itemElement).addClass("not-allow-delete");
+            }
+        },
         onItemDeleting: e.onItemDelete ?? function (e1) {
             const d = $.Deferred();
             e1.cancel = d.promise();
@@ -2281,6 +2288,10 @@ function setupCommonList(e) {
     }
 
     mainList = $('#main-list').dxList(listConfig).dxList("instance");
+
+    const $notAllowDeleteContents = $('.dx-list-item .dx-list-item-content .not-allow-delete');
+    console.log("$notAllowDeleteContents", $notAllowDeleteContents);
+    $notAllowDeleteContents.parent().parent().addClass("not-allow-delete");
 
     console.log("e.listMarginTop", e.listMarginTop);
     if (e.listMarginTop != undefined)

@@ -15,6 +15,8 @@ public partial class BillDetailView
 
     public string Time { get; set; }
 
+    public short User { get; set; }
+
     public short Customer { get; set; }
 
     public string CustomerName { get; set; }

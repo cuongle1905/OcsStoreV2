@@ -28,6 +28,8 @@ namespace OcsStore.Models
 
         public decimal TotalQuantity { get; set; }
 
+        public bool AllowDelete { get; set; }
+
         public List<BillDetailView> Details { get; set; }
     }
 }

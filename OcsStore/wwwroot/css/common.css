@@ -981,6 +981,10 @@ i.bi.bi-trash {
     align-items: center;
 }
 
+.dx-list-item.not-allow-delete .dx-list-switchable-delete-button-container .dx-list-switchable-delete-button-wrapper {
+    display: none;
+}
+
 .dx-list-switchable-delete-button {
     height: 100%;
     border-radius: 0; /* Vuông vức theo chiều cao dòng */

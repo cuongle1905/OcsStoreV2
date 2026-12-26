@@ -10,6 +10,7 @@
     long unixSeconds = Request.GetDisplayUrl().Contains("localhost") ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : Session.LoginSession(Request);
     bool canManageProductProcessing = Session.HasPermission(Request, Permission.ManageProductProcessings);
 }
+
 @section HeadSection {
     <script src="~/js/produce.js?v@(unixSeconds)"></script>
 }
@@ -56,7 +57,7 @@
                 const $bottomInfo = $(`<div class='d-flex align-items-center'>`).appendTo($div);
                 $(`<div class='mt-2' onClick='editListItemDateTime(${data.Id})'>${data.Time}</div>`).appendTo($bottomInfo);
                 
-                console.log("ProductProcessings row", data);
+                // console.log("ProductProcessings row", data);
 
                 if (data.Deliverable ?? false) {
                     $(`<div>`)

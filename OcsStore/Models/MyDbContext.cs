@@ -76,6 +76,8 @@ public partial class MyDbContext : DbContext
 
     public virtual DbSet<ItemView> ItemViews { get; set; }
 
+    public virtual DbSet<LastProcessingItemView> LastProcessingItemViews { get; set; }
+
     public virtual DbSet<LastStoreTransaction> LastStoreTransactions { get; set; }
 
     public virtual DbSet<LoginSession> LoginSessions { get; set; }
@@ -401,6 +403,7 @@ public partial class MyDbContext : DbContext
             entity.Property(e => e.Unit)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("unit");
+            entity.Property(e => e.User).HasColumnName("user");
             entity.Property(e => e.Value)
                 .HasPrecision(21, 4)
                 .HasColumnName("value");
@@ -1385,6 +1388,17 @@ public partial class MyDbContext : DbContext
                 .UseCollation("utf8mb3_general_ci")
                 .HasCharSet("utf8mb3");
             entity.Property(e => e.UseLot).HasColumnName("use_lot");
+        });
+
+        modelBuilder.Entity<LastProcessingItemView>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("last_processing_item_view");
+
+            entity.Property(e => e.Item).HasColumnName("item");
+            entity.Property(e => e.Processing).HasColumnName("processing");
+            entity.Property(e => e.TransactionOrdinal).HasColumnName("transaction_ordinal");
         });
 
         modelBuilder.Entity<LastStoreTransaction>(entity =>
